@@ -2,9 +2,11 @@ using GestionPressing.Data;
 using GestionPressing.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
 
 namespace GestionPressing.Controllers
 {
+    [Authorize(Roles = "Admin")]
     public class CategorieController : Controller
     {
         private readonly PressingDbContext _context;

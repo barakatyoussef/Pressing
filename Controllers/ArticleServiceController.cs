@@ -3,9 +3,11 @@ using GestionPressing.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
 
 namespace GestionPressing.Controllers
 {
+    [Authorize(Roles = "Admin")]
     public class ArticleServiceController : Controller
     {
         private readonly PressingDbContext _context;

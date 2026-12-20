@@ -1,0 +1,111 @@
+@model GestionPressing.Models.Commande
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = $"Ticket {Model.CodeTicket}";
+    var etapes = ViewBag.EtapesWorkflow as string[] ?? Array.Empty<string>();
+    int currentIdx = Array.IndexOf(etapes, Model.Statut);
+}
+
+<div class="mb-5 flex items-center justify-between">
+    <a asp-action="Commandes" class="text-xs font-bold text-purple-700 hover:underline">&larr; Retour aux commandes</a>
+    <button type="button" onclick="window.print()"
+            class="px-3.5 py-1.5 rounded-xl bg-white border border-purple-200 text-xs font-bold text-slate-700 hover:bg-purple-50 transition">
+        Imprimer le ticket
+    </button>
+</div>
+
+<!-- Stepper Workflow -->
+<div class="bg-white/95 border border-purple-100 rounded-3xl p-6 mb-6 shadow-xs">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+        <div>
+            <span class="text-xs font-bold uppercase text-purple-600">Ticket Pressing</span>
+            <h1 class="text-2xl font-extrabold text-slate-900">@Model.CodeTicket</h1>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <form asp-action="TogglePaiement" method="post">
+                <input type="hidden" name="id" value="@Model.Id" />
+                <input type="hidden" name="returnTo" value="Details" />
+                <button type="submit"
+                        class="px-4 py-2 rounded-xl text-xs font-bold border transition @(Model.EstPaye ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100")">
+                    @(Model.EstPaye ? "✓ Commande Payée" : "Marquer comme Payée")
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Étapes cliquables -->
+    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+        @for (int i = 0; i < etapes.Length; i++)
+        {
+            bool isDone = i <= currentIdx;
+            bool isCurrent = i == currentIdx;
+
+            <form asp-action="ChangerStatut" method="post">
+                <input type="hidden" name="id" value="@Model.Id" />
+                <input type="hidden" name="nouveauStatut" value="@etapes[i]" />
+                <input type="hidden" name="returnTo" value="Details" />
+                <button type="submit"
+                        class="w-full py-2.5 px-3 rounded-xl text-xs font-bold border text-center transition @(isCurrent ? "bg-purple-300 text-purple-950 border-purple-400 shadow-xs" : isDone ? "bg-purple-50 text-purple-800 border-purple-200" : "bg-slate-50 text-slate-400 border-slate-200 hover:bg-purple-50/50")">
+                    @(i + 1). @etapes[i]
+                </button>
+            </form>
+        }
+    </div>
+</div>
+
+<!-- Infos Client + Lignes de commande -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="bg-white/95 border border-purple-100 rounded-3xl p-6 shadow-xs space-y-3 text-sm">
+        <h2 class="text-base font-bold text-slate-900 border-b border-purple-50 pb-2">Informations Client</h2>
+        <p><span class="text-slate-400">Nom :</span> <strong class="text-slate-800">@Model.Client?.Prenom @Model.Client?.Nom</strong></p>
+        <p><span class="text-slate-400">Téléphone :</span> <strong class="text-slate-800">@Model.Client?.Telephone</strong></p>
+        @if (!string.IsNullOrEmpty(Model.Client?.Adresse))
+        {
+            <p><span class="text-slate-400">Adresse :</span> <span class="text-slate-700">@Model.Client.Adresse</span></p>
+        }
+        <p><span class="text-slate-400">Mode retrait :</span> <strong class="text-purple-800">@Model.ModeRetrait</strong></p>
+        <p><span class="text-slate-400">Dépôt :</span> @Model.DateCommande.ToString("dd/MM/yyyy HH:mm")</p>
+        <p><span class="text-slate-400">Retrait prévu :</span> <strong>@Model.DateRetraitPrevue.ToString("dd/MM/yyyy")</strong></p>
+    </div>
+
+    <div class="lg:col-span-2 bg-white/95 border border-purple-100 rounded-3xl overflow-hidden shadow-xs">
+        <div class="px-6 py-4 border-b border-purple-50">
+            <h2 class="text-base font-bold text-slate-900">Articles confiés</h2>
+        </div>
+
+        <table class="w-full text-left border-collapse text-sm">
+            <thead>
+                <tr class="bg-purple-50/60 text-[11px] font-bold uppercase text-slate-500">
+                    <th class="py-3 px-6">Article / Prestation</th>
+                    <th class="py-3 px-4 text-center">Qté</th>
+                    <th class="py-3 px-4 text-right">Prix Unit.</th>
+                    <th class="py-3 px-6 text-right">Sous-Total</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-purple-50">
+                @if (Model.LignesCommande != null)
+                {
+                    foreach (var ligne in Model.LignesCommande)
+                    {
+                        <tr>
+                            <td class="py-3.5 px-6">
+                                <span class="font-bold text-slate-800">@ligne.ArticleService?.NomArticle</span>
+                                <span class="block text-xs text-slate-400">@ligne.ArticleService?.TypePrestation</span>
+                            </td>
+                            <td class="py-3.5 px-4 text-center font-bold">@ligne.Quantite</td>
+                            <td class="py-3.5 px-4 text-right text-slate-600">@ligne.PrixUnitaireApplique.ToString("0.00") DH</td>
+                            <td class="py-3.5 px-6 text-right font-extrabold text-slate-900">@ligne.SousTotal.ToString("0.00") DH</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+            <tfoot>
+                <tr class="bg-purple-50/80 font-extrabold text-slate-900">
+                    <td colspan="3" class="py-4 px-6 text-right uppercase text-xs tracking-wider text-purple-900">Total TTC</td>
+                    <td class="py-4 px-6 text-right text-lg text-purple-900">@Model.Total.ToString("0.00") DH</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>

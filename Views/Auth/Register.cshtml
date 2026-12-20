@@ -1,0 +1,215 @@
+@model GestionPressing.Models.RegisterViewModel
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Inscription Client — PressingNet</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .font-logo { font-family: 'Outfit', sans-serif; }
+
+        /* Animations du logo PressingNet */
+        .pn-hanger, .pn-sparkle, .pn-bubble-1, .pn-bubble-2 { transform-box: view-box; }
+        .pn-hanger { transform-origin: 20px 11.4px; }
+        .pn-sparkle { transform-origin: 12px 13px; }
+        .pn-bubble-1 { transform-origin: 29.5px 12.5px; }
+        .pn-bubble-2 { transform-origin: 26.2px 8.5px; }
+
+        @@keyframes hangerSway {
+            0% { transform: rotate(0deg); }
+            25% { transform: rotate(-9deg); }
+            55% { transform: rotate(7deg); }
+            80% { transform: rotate(-3deg); }
+            100% { transform: rotate(0deg); }
+        }
+        @@keyframes sparklePop {
+            0% { transform: scale(1) rotate(0deg); opacity: 0.9; }
+            45% { transform: scale(1.32) rotate(45deg); opacity: 1; }
+            100% { transform: scale(1) rotate(90deg); opacity: 0.95; }
+        }
+        @@keyframes bubbleFloat {
+            0% { transform: translateY(0px) scale(1); opacity: 0.85; }
+            50% { transform: translateY(-3.2px) scale(1.18); opacity: 1; }
+            100% { transform: translateY(0px) scale(1); opacity: 0.85; }
+        }
+
+        .pn-logo:hover .pn-hanger { animation: hangerSway 0.85s cubic-bezier(0.22, 1, 0.36, 1); }
+        .pn-logo:hover .pn-sparkle { animation: sparklePop 0.75s ease-in-out; }
+        .pn-logo:hover .pn-bubble-1 { animation: bubbleFloat 0.8s ease-in-out; }
+        .pn-logo:hover .pn-bubble-2 { animation: bubbleFloat 0.95s 0.1s ease-in-out; }
+
+        .input-validation-error {
+            border-color: #FDA4AF !important;
+            background-color: #FFF1F2 !important;
+        }
+        .input-validation-error:focus {
+            box-shadow: 0 0 0 2px #FECDD3 !important;
+            border-color: #FB7185 !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-purple-50 via-fuchsia-50/40 to-slate-50 flex items-center justify-center p-4 py-10">
+
+    <div class="w-full max-w-lg">
+        <!-- Logo PressingNet animé (Cintre + Éclat + Bulles) -->
+        <div class="text-center mb-6">
+            <a asp-controller="Home" asp-action="Index" class="pn-logo group inline-flex items-center space-x-3">
+                <div class="relative w-12 h-12 rounded-2xl overflow-hidden shadow-md shadow-purple-300/70 group-hover:shadow-lg group-hover:shadow-purple-400/50 transition-shadow duration-300 flex-shrink-0">
+                    <span class="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/70 to-transparent z-10"></span>
+
+                    <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+                        <defs>
+                            <linearGradient id="pnBg" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#E9D5FF" />
+                                <stop offset="52%" stop-color="#F5EEFF" />
+                                <stop offset="100%" stop-color="#F5D0FE" />
+                            </linearGradient>
+                            <linearGradient id="pnStroke" x1="8" y1="10" x2="32" y2="30" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#4C1D95" />
+                                <stop offset="100%" stop-color="#A21CAF" />
+                            </linearGradient>
+                        </defs>
+                        <rect x="0.75" y="0.75" width="38.5" height="38.5" rx="13" fill="url(#pnBg)" stroke="#D8B4FE" stroke-width="1.5" />
+                        <g class="pn-hanger">
+                            <path d="M20 14.2C20 12.6 21.3 11.4 22.8 11.4C24.2 11.4 25.3 12.4 25.3 13.8C25.3 15.1 24.3 15.9 22.6 16.5L20 17.5" stroke="url(#pnStroke)" stroke-width="2.2" stroke-linecap="round" />
+                            <path d="M20 17.5L10.2 24.4C9.1 25.2 9.6 27 11 27H29C30.4 27 30.9 25.2 29.8 24.4L20 17.5Z" fill="#FFFFFF" fill-opacity="0.82" stroke="url(#pnStroke)" stroke-width="2.2" stroke-linejoin="round" />
+                            <path d="M15.5 23.8H24.5" stroke="#C084FC" stroke-width="1.5" stroke-linecap="round" />
+                        </g>
+                        <path class="pn-sparkle" d="M12 10.2L12.75 12.25L14.8 13L12.75 13.75L12 15.8L11.25 13.75L9.2 13L11.25 12.25L12 10.2Z" fill="#9333EA" />
+                        <circle class="pn-bubble-1" cx="29.5" cy="12.5" r="2.3" fill="#E879F9" fill-opacity="0.5" stroke="#A21CAF" stroke-width="1.1" />
+                        <circle class="pn-bubble-2" cx="26.2" cy="8.5" r="1.25" fill="#FFFFFF" stroke="#9333EA" stroke-width="0.9" />
+                    </svg>
+                </div>
+
+                <div class="text-left">
+                    <span class="font-logo font-extrabold text-2xl tracking-tight text-slate-900">
+                        Pressing<span class="bg-gradient-to-r from-purple-600 to-fuchsia-500 bg-clip-text text-transparent">Net</span>
+                    </span>
+                    <span class="block h-[2px] w-full rounded-full bg-gradient-to-r from-purple-400 to-fuchsia-400 scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-300"></span>
+                </div>
+            </a>
+        </div>
+
+        <!-- Carte Inscription -->
+        <div class="bg-white/90 backdrop-blur-md border border-purple-100 rounded-3xl p-8 shadow-xl shadow-purple-900/5">
+            <h1 class="text-2xl font-bold text-slate-900 mb-1">Créer un compte</h1>
+            <p class="text-sm text-slate-500 mb-6">Inscrivez-vous pour commander et suivre le nettoyage de vos articles.</p>
+
+            <partial name="_FormErrorAlert" />
+
+            <form asp-action="Register" method="post" novalidate class="space-y-4">
+                <div>
+                    <label asp-for="NomComplet" class="block text-sm font-semibold text-slate-700 mb-1.5">Nom complet</label>
+                    <input asp-for="NomComplet" placeholder="Ex: Youssef Barakat"
+                           class="w-full bg-purple-50/30 border border-purple-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-300 focus:border-purple-400" />
+                    <span asp-validation-for="NomComplet" class="text-rose-600 text-xs font-medium mt-1 block"></span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label asp-for="Email" class="block text-sm font-semibold text-slate-700 mb-1.5">Email</label>
+                        <input asp-for="Email" type="email" placeholder="vous@exemple.com"
+                               class="w-full bg-purple-50/30 border border-purple-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-300 focus:border-purple-400" />
+                        <span asp-validation-for="Email" class="text-rose-600 text-xs font-medium mt-1 block"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="Telephone" class="block text-sm font-semibold text-slate-700 mb-1.5">Téléphone (optionnel)</label>
+                        <input asp-for="Telephone" placeholder="06 00 00 00 00"
+                               class="w-full bg-purple-50/30 border border-purple-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-300 focus:border-purple-400" />
+                        <span asp-validation-for="Telephone" class="text-rose-600 text-xs font-medium mt-1 block"></span>
+                    </div>
+                </div>
+
+                <div>
+                    <label asp-for="Adresse" class="block text-sm font-semibold text-slate-700 mb-1.5">Adresse de livraison (optionnel)</label>
+                    <input asp-for="Adresse" placeholder="Quartier, rue, ville..."
+                           class="w-full bg-purple-50/30 border border-purple-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-300 focus:border-purple-400" />
+                    <span asp-validation-for="Adresse" class="text-rose-600 text-xs font-medium mt-1 block"></span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label asp-for="Password" class="block text-sm font-semibold text-slate-700 mb-1.5">Mot de passe</label>
+                        <div class="relative">
+                            <input id="regPassword" asp-for="Password" type="password" placeholder="6 caractères min."
+                                   class="w-full bg-purple-50/30 border border-purple-200 rounded-xl pl-4 pr-11 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-300 focus:border-purple-400" />
+                            <button type="button" onclick="togglePassword('regPassword', 'eyeOpenReg1', 'eyeClosedReg1')"
+                                    title="Afficher / Masquer le mot de passe"
+                                    class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-purple-700 transition">
+                                <svg id="eyeOpenReg1" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                </svg>
+                                <svg id="eyeClosedReg1" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
+                                </svg>
+                            </button>
+                        </div>
+                        <span asp-validation-for="Password" class="text-rose-600 text-xs font-medium mt-1 block"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="ConfirmPassword" class="block text-sm font-semibold text-slate-700 mb-1.5">Confirmer</label>
+                        <div class="relative">
+                            <input id="regConfirmPassword" asp-for="ConfirmPassword" type="password" placeholder="••••••••"
+                                   class="w-full bg-purple-50/30 border border-purple-200 rounded-xl pl-4 pr-11 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-300 focus:border-purple-400" />
+                            <button type="button" onclick="togglePassword('regConfirmPassword', 'eyeOpenReg2', 'eyeClosedReg2')"
+                                    title="Afficher / Masquer le mot de passe"
+                                    class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-purple-700 transition">
+                                <svg id="eyeOpenReg2" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                </svg>
+                                <svg id="eyeClosedReg2" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
+                                </svg>
+                            </button>
+                        </div>
+                        <span asp-validation-for="ConfirmPassword" class="text-rose-600 text-xs font-medium mt-1 block"></span>
+                    </div>
+                </div>
+
+                <button type="submit"
+                        class="w-full bg-purple-300 hover:bg-purple-400 text-purple-950 font-bold text-sm py-3 rounded-xl shadow-sm shadow-purple-300/50 transition transform hover:-translate-y-0.5 mt-2">
+                    S'inscrire
+                </button>
+            </form>
+
+            <div class="mt-6 pt-5 border-t border-purple-50 text-center">
+                <p class="text-xs text-slate-500">
+                    Vous avez déjà un compte ?
+                    <a asp-action="Login" class="font-bold text-purple-700 hover:text-purple-900 underline underline-offset-2">
+                        Se connecter
+                    </a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function togglePassword(inputId, openId, closedId) {
+            const input = document.getElementById(inputId);
+            const eyeOpen = document.getElementById(openId);
+            const eyeClosed = document.getElementById(closedId);
+
+            if (input.type === 'password') {
+                input.type = 'text';
+                eyeOpen.classList.add('hidden');
+                eyeClosed.classList.remove('hidden');
+            } else {
+                input.type = 'password';
+                eyeOpen.classList.remove('hidden');
+                eyeClosed.classList.add('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
