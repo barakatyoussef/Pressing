@@ -1,0 +1,31 @@
+@model SuiviCommandeViewModel
+@{
+    ViewData["Title"] = "Suivi de ticket";
+}
+
+<section class="mx-auto max-w-2xl">
+    <h1 class="text-3xl font-bold text-slate-900">Suivre mon ticket</h1>
+    <p class="mt-2 text-slate-600">Saisissez le code indiqué sur votre reçu.</p>
+
+    <form asp-action="Suivi" method="get" class="mt-6 flex flex-wrap gap-3 rounded-xl bg-white p-5 shadow-sm">
+        <label asp-for="CodeTicket" class="sr-only">Code ticket</label>
+        <input asp-for="CodeTicket" class="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2" placeholder="PRS-..." />
+        <button type="submit" class="rounded-lg bg-purple-700 px-5 py-2 font-semibold text-white hover:bg-purple-800">Rechercher</button>
+        <span asp-validation-for="CodeTicket" class="w-full text-sm text-rose-600"></span>
+    </form>
+
+    @if (Model.Commande is not null)
+    {
+        <article class="mt-6 rounded-xl bg-white p-6 shadow-sm">
+            <p class="text-sm text-slate-500">Ticket</p>
+            <p class="font-mono font-bold text-purple-800">@Model.Commande.CodeTicket</p>
+            <dl class="mt-4 grid gap-4 sm:grid-cols-2">
+                <div><dt class="text-sm font-semibold text-slate-600">Statut</dt><dd class="font-bold text-slate-900">@Model.Commande.Statut</dd></div>
+                <div><dt class="text-sm font-semibold text-slate-600">Mode de retrait</dt><dd>@Model.Commande.ModeRetrait</dd></div>
+                <div><dt class="text-sm font-semibold text-slate-600">Date de commande</dt><dd>@Model.Commande.DateCommande.ToString("dd/MM/yyyy HH:mm")</dd></div>
+                <div><dt class="text-sm font-semibold text-slate-600">Retrait prévu</dt><dd>@Model.Commande.DateRetraitPrevue.ToString("dd/MM/yyyy")</dd></div>
+            </dl>
+            <a asp-action="Recu" asp-route-codeTicket="@Model.Commande.CodeTicket" class="mt-5 inline-block font-semibold text-purple-700 hover:underline">Consulter le reçu</a>
+        </article>
+    }
+</section>

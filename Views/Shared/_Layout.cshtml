@@ -1,4 +1,11 @@
-﻿<!DOCTYPE html>
+@using System.Text.Json
+@{
+    var panierJson = Context.Session.GetString("PressingPro.Panier");
+    var nombreArticlesPanier = string.IsNullOrWhiteSpace(panierJson)
+        ? 0
+        : JsonSerializer.Deserialize<Dictionary<int, int>>(panierJson)?.Values.Sum() ?? 0;
+}
+<!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="utf-8" />
@@ -17,7 +24,13 @@
 
             <nav class="space-x-6 font-medium">
                 <a asp-controller="Home" asp-action="Index" class="hover:text-purple-200 transition">Catalogue</a>
-                <a asp-controller="Panier" asp-action="Index" class="hover:text-purple-200 transition">Panier</a>
+                <a asp-controller="Panier" asp-action="Index" class="hover:text-purple-200 transition">
+                    Panier
+                    @if (nombreArticlesPanier > 0)
+                    {
+                        <span class="ml-1 inline-flex min-w-5 h-5 items-center justify-center rounded-full bg-white px-1 text-xs font-bold text-purple-700" aria-label="@nombreArticlesPanier article(s)">@nombreArticlesPanier</span>
+                    }
+                </a>
                 <a asp-controller="Commande" asp-action="Suivi" class="hover:text-purple-200 transition">Suivre mon ticket</a>
                 <a asp-controller="Admin" asp-action="Dashboard" class="bg-purple-900 px-3 py-1.5 rounded-lg text-sm hover:bg-purple-800 transition">
                     Back-Office

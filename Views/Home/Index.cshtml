@@ -1,8 +1,80 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@model CatalogueViewModel
+@{
+    ViewData["Title"] = "Catalogue";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="mb-8">
+    <h1 class="text-3xl font-bold text-slate-900">Catalogue des prestations</h1>
+    <p class="mt-2 text-slate-600">Choisissez les articles et prestations de votre pressing.</p>
+</section>
+
+<form asp-controller="Home" asp-action="Index" method="get" class="mb-8 rounded-xl bg-white p-5 shadow-sm">
+    <div asp-validation-summary="All" class="mb-3 text-sm text-rose-600"></div>
+    <div class="grid gap-4 md:grid-cols-3 lg:grid-cols-5">
+        <label class="text-sm font-medium text-slate-700">
+            Recherche
+            <input asp-for="Recherche" name="recherche" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" placeholder="Nom d'article" />
+        </label>
+        <label class="text-sm font-medium text-slate-700">
+            Catégorie
+            <select asp-for="CategorieId" name="categorieId" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2">
+                <option value="">Toutes</option>
+                @foreach (var categorie in Model.Categories)
+                {
+                    <option value="@categorie.Id">@categorie.NomCategorie</option>
+                }
+            </select>
+        </label>
+        <label class="text-sm font-medium text-slate-700">
+            Prestation
+            <select asp-for="TypePrestation" name="typePrestation" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2">
+                <option value="">Toutes</option>
+                <option value="Lavage simple">Lavage simple</option>
+                <option value="Lavage à sec">Lavage à sec</option>
+                <option value="Repassage">Repassage</option>
+                <option value="Lavage + Repassage">Lavage + Repassage</option>
+            </select>
+        </label>
+        <label class="text-sm font-medium text-slate-700">
+            Prix minimum (DH)
+            <input asp-for="PrixMin" name="prixMin" type="number" min="0" step="0.01" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </label>
+        <label class="text-sm font-medium text-slate-700">
+            Prix maximum (DH)
+            <input asp-for="PrixMax" name="prixMax" type="number" min="0" step="0.01" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </label>
+    </div>
+    <div class="mt-4 flex gap-3">
+        <button type="submit" class="rounded-lg bg-purple-700 px-5 py-2 font-semibold text-white hover:bg-purple-800">Filtrer</button>
+        <a asp-action="Index" class="rounded-lg border border-slate-300 px-5 py-2 font-semibold text-slate-700 hover:bg-slate-50">Réinitialiser</a>
+    </div>
+</form>
+
+@if (Model.Articles.Count == 0)
+{
+    <div class="rounded-xl bg-white p-8 text-center text-slate-600 shadow-sm">Aucun article ne correspond à ces critères.</div>
+}
+else
+{
+    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        @foreach (var article in Model.Articles)
+        {
+            <article class="overflow-hidden rounded-xl bg-white shadow-sm">
+                @if (!string.IsNullOrWhiteSpace(article.ImageUrl))
+                {
+                    <img src="@article.ImageUrl" alt="@article.NomArticle" class="h-48 w-full object-cover" />
+                }
+                <div class="p-5">
+                    <p class="text-sm font-semibold text-purple-700">@article.Categorie?.NomCategorie</p>
+                    <h2 class="mt-1 text-xl font-bold text-slate-900">@article.NomArticle</h2>
+                    <p class="mt-2 text-slate-600">@article.TypePrestation</p>
+                    <p class="mt-4 text-lg font-bold text-slate-900">@article.PrixUnitaire.ToString("0.00") DH</p>
+                    <form asp-controller="Panier" asp-action="Ajouter" method="post" class="mt-4">
+                        <input type="hidden" name="articleId" value="@article.Id" />
+                        <button type="submit" class="w-full rounded-lg bg-purple-700 px-4 py-2 font-semibold text-white hover:bg-purple-800">Ajouter au panier</button>
+                    </form>
+                </div>
+            </article>
+        }
+    </div>
+}

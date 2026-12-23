@@ -1,0 +1,64 @@
+@model PanierViewModel
+@{
+    ViewData["Title"] = "Panier";
+}
+
+<h1 class="mb-6 text-3xl font-bold text-slate-900">Votre panier</h1>
+
+@if (TempData["PanierMessage"] is string message)
+{
+    <p class="mb-4 rounded-lg bg-amber-50 p-3 text-amber-800">@message</p>
+}
+
+@if (Model.Lignes.Count == 0)
+{
+    <div class="rounded-xl bg-white p-8 text-center shadow-sm">
+        <p class="text-slate-600">Votre panier est vide.</p>
+        <a asp-controller="Home" asp-action="Index" class="mt-4 inline-block rounded-lg bg-purple-700 px-5 py-2 font-semibold text-white">Voir le catalogue</a>
+    </div>
+}
+else
+{
+    <div class="grid gap-6 lg:grid-cols-3">
+        <div class="space-y-4 lg:col-span-2">
+            @foreach (var ligne in Model.Lignes)
+            {
+                <article class="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-white p-5 shadow-sm">
+                    <div>
+                        <p class="font-bold text-slate-900">@ligne.Article.NomArticle</p>
+                        <p class="text-sm text-slate-600">@ligne.Article.TypePrestation · @ligne.Article.PrixUnitaire.ToString("0.00") DH / unité</p>
+                        <p class="mt-1 font-semibold text-purple-800">@ligne.SousTotal.ToString("0.00") DH</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <form asp-action="Modifier" method="post">
+                            <input type="hidden" name="articleId" value="@ligne.Article.Id" />
+                            <input type="hidden" name="variation" value="-1" />
+                            <button type="submit" aria-label="Diminuer la quantité" class="h-9 w-9 rounded border border-slate-300 font-bold">−</button>
+                        </form>
+                        <span class="min-w-8 text-center font-semibold">@ligne.Quantite</span>
+                        <form asp-action="Modifier" method="post">
+                            <input type="hidden" name="articleId" value="@ligne.Article.Id" />
+                            <input type="hidden" name="variation" value="1" />
+                            <button type="submit" aria-label="Augmenter la quantité" class="h-9 w-9 rounded border border-slate-300 font-bold">+</button>
+                        </form>
+                        <form asp-action="Supprimer" method="post" class="ml-2">
+                            <input type="hidden" name="articleId" value="@ligne.Article.Id" />
+                            <button type="submit" class="text-sm font-semibold text-rose-700 hover:underline">Supprimer</button>
+                        </form>
+                    </div>
+                </article>
+            }
+        </div>
+
+        <aside class="h-fit rounded-xl bg-white p-5 shadow-sm">
+            <h2 class="text-lg font-bold text-slate-900">Récapitulatif</h2>
+            <dl class="mt-4 space-y-3 text-sm">
+                <div class="flex justify-between"><dt>Articles</dt><dd>@Model.NombreArticles</dd></div>
+                <div class="flex justify-between"><dt>Sous-total</dt><dd>@Model.SousTotal.ToString("0.00") DH</dd></div>
+                <div class="flex justify-between"><dt>Remise (@PanierViewModel.TauxRemise.ToString("0.##") %)</dt><dd>− @Model.Remise.ToString("0.00") DH</dd></div>
+                <div class="flex justify-between border-t border-slate-200 pt-3 text-base font-bold"><dt>Total</dt><dd>@Model.Total.ToString("0.00") DH</dd></div>
+            </dl>
+            <a asp-controller="Commande" asp-action="Checkout" class="mt-5 block rounded-lg bg-purple-700 px-4 py-3 text-center font-semibold text-white hover:bg-purple-800">Continuer vers le checkout</a>
+        </aside>
+    </div>
+}

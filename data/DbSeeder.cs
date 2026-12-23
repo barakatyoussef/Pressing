@@ -6,6 +6,8 @@ namespace GestionPressing.Data
     {
         public static void SeedCommandesDemo(PressingDbContext context)
         {
+            SeedCatalogueDemo(context);
+
             // Ne rien faire si des commandes existent déjà
             if (context.Commandes.Any())
                 return;
@@ -179,6 +181,78 @@ namespace GestionPressing.Data
             }
 
             context.Commandes.AddRange(commandesDemo);
+            context.SaveChanges();
+        }
+
+        private static void SeedCatalogueDemo(PressingDbContext context)
+        {
+            var categoriesDemo = new[]
+            {
+                new Categorie
+                {
+                    NomCategorie = "Vêtements",
+                    Description = "Vêtements du quotidien et tenues habillées."
+                },
+                new Categorie
+                {
+                    NomCategorie = "Linge de maison",
+                    Description = "Draps, couettes et linge de maison."
+                },
+                new Categorie
+                {
+                    NomCategorie = "Textiles délicats",
+                    Description = "Pièces délicates nécessitant un nettoyage adapté."
+                }
+            };
+
+            var categories = context.Categories.ToList();
+            foreach (var categorieDemo in categoriesDemo)
+            {
+                if (!categories.Any(c => string.Equals(
+                    c.NomCategorie,
+                    categorieDemo.NomCategorie,
+                    StringComparison.OrdinalIgnoreCase)))
+                {
+                    categories.Add(categorieDemo);
+                    context.Categories.Add(categorieDemo);
+                }
+            }
+
+            context.SaveChanges();
+
+            var articlesDemo = new[]
+            {
+                (Nom: "Chemise", Categorie: "Vêtements", Prestation: "Lavage + Repassage", Prix: 25m),
+                (Nom: "Pantalon", Categorie: "Vêtements", Prestation: "Lavage simple", Prix: 30m),
+                (Nom: "Costume", Categorie: "Textiles délicats", Prestation: "Lavage à sec", Prix: 120m),
+                (Nom: "Robe de soirée", Categorie: "Textiles délicats", Prestation: "Lavage à sec", Prix: 100m),
+                (Nom: "Draps (parure)", Categorie: "Linge de maison", Prestation: "Lavage + Repassage", Prix: 60m),
+                (Nom: "Couette", Categorie: "Linge de maison", Prestation: "Lavage simple", Prix: 90m)
+            };
+
+            var nomsArticlesExistants = context.ArticleServices
+                .Select(article => article.NomArticle)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var articleDemo in articlesDemo)
+            {
+                if (nomsArticlesExistants.Contains(articleDemo.Nom))
+                    continue;
+
+                var categorie = categories.First(c => string.Equals(
+                    c.NomCategorie,
+                    articleDemo.Categorie,
+                    StringComparison.OrdinalIgnoreCase));
+
+                context.ArticleServices.Add(new ArticleService
+                {
+                    NomArticle = articleDemo.Nom,
+                    TypePrestation = articleDemo.Prestation,
+                    PrixUnitaire = articleDemo.Prix,
+                    CategorieId = categorie.Id
+                });
+            }
+
             context.SaveChanges();
         }
     }
