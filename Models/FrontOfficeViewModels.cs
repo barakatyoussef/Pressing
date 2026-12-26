@@ -22,12 +22,18 @@ namespace GestionPressing.Models
 
     public class PanierViewModel
     {
-        public const decimal TauxRemise = 0m;
+        public const decimal SeuilRemise = 100m;
+        public const decimal TauxRemise = 10m;
 
+        public static decimal CalculerRemise(decimal sousTotal)
+        {
+            if (sousTotal < SeuilRemise) return 0m;
+            return Math.Round(sousTotal * TauxRemise / 100m, 2, MidpointRounding.AwayFromZero);
+        }
         public List<PanierLigneViewModel> Lignes { get; set; } = new();
         public int NombreArticles => Lignes.Sum(ligne => ligne.Quantite);
         public decimal SousTotal => Lignes.Sum(ligne => ligne.SousTotal);
-        public decimal Remise => Math.Round(SousTotal * TauxRemise / 100m, 2, MidpointRounding.AwayFromZero);
+        public decimal Remise => CalculerRemise(SousTotal);
         public decimal Total => SousTotal - Remise;
     }
 

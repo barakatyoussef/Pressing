@@ -1,92 +1,224 @@
 @model CheckoutViewModel
 @{
     ViewData["Title"] = "Finaliser la commande";
+    string todayIso = DateTime.Today.ToString("yyyy-MM-dd");
+    string defaultRetrait = (Model.DateRetraitPrevue.HasValue && Model.DateRetraitPrevue.Value.Date >= DateTime.Today)
+        ? Model.DateRetraitPrevue.Value.ToString("yyyy-MM-dd")
+        : DateTime.Today.AddDays(2).ToString("yyyy-MM-dd");
 }
 
-<h1 class="mb-6 text-3xl font-bold text-slate-900">Finaliser la commande</h1>
+<!-- En-tête Checkout -->
+<section class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-6">
+    <div>
+        <span
+            class="inline-flex items-center space-x-1.5 bg-purple-100/80 border border-purple-200 text-purple-900 text-xs font-bold px-3 py-1 rounded-full mb-2.5">
+            <span>🧾 Validation du dépôt</span>
+        </span>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">Finaliser la commande</h1>
+        <p class="mt-1 text-sm text-slate-500">Choisissez le dépôt en magasin ou le passage d'un livreur à domicile.</p>
+    </div>
+
+    <a asp-controller="Panier" asp-action="Index"
+       class="inline-flex items-center space-x-1.5 text-xs font-bold text-purple-800 bg-white/90 hover:bg-purple-50 border border-purple-200/80 px-4 py-2 rounded-full transition self-start sm:self-auto">
+        <span>&larr; Retour au panier</span>
+    </a>
+</section>
 
 <div class="grid gap-6 lg:grid-cols-3">
-    <form asp-action="Checkout" method="post" class="space-y-5 rounded-xl bg-white p-6 shadow-sm lg:col-span-2">
-        <div asp-validation-summary="All" class="text-sm text-rose-600"></div>
+    <!-- Formulaire Principal -->
+    <form asp-action="Checkout" method="post" id="checkoutForm"
+          class="space-y-6 bg-white/95 backdrop-blur-sm border border-purple-100 rounded-3xl p-6 sm:p-7 shadow-xs lg:col-span-2">
 
-        @if (Model.UtiliseCompte)
-        {
-            <section>
-                <h2 class="text-lg font-bold text-slate-900">Coordonnées du compte</h2>
-                <dl class="mt-3 grid gap-2 text-sm sm:grid-cols-2">
-                    <div><dt class="font-semibold">Nom complet</dt><dd>@Model.NomComplet</dd></div>
-                    <div><dt class="font-semibold">Email</dt><dd>@Model.Email</dd></div>
-                    <div><dt class="font-semibold">Téléphone</dt><dd>@Model.Telephone</dd></div>
-                    <div><dt class="font-semibold">Adresse</dt><dd>@Model.Adresse</dd></div>
-                </dl>
-            </section>
-        }
-        else
-        {
-            <section class="grid gap-4 sm:grid-cols-2">
-                <label asp-for="Prenom" class="text-sm font-semibold text-slate-700">
-                    Prénom
-                    <input asp-for="Prenom" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
-                    <span asp-validation-for="Prenom" class="text-rose-600"></span>
-                </label>
-                <label asp-for="Nom" class="text-sm font-semibold text-slate-700">
-                    Nom
-                    <input asp-for="Nom" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
-                    <span asp-validation-for="Nom" class="text-rose-600"></span>
-                </label>
-                <label asp-for="Telephone" class="text-sm font-semibold text-slate-700">
-                    Téléphone
-                    <input asp-for="Telephone" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
-                    <span asp-validation-for="Telephone" class="text-rose-600"></span>
-                </label>
-                <label asp-for="Email" class="text-sm font-semibold text-slate-700">
-                    Email (facultatif)
-                    <input asp-for="Email" type="email" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
-                    <span asp-validation-for="Email" class="text-rose-600"></span>
-                </label>
-                <label asp-for="Adresse" class="text-sm font-semibold text-slate-700 sm:col-span-2">
-                    Adresse (facultative)
-                    <input asp-for="Adresse" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
-                    <span asp-validation-for="Adresse" class="text-rose-600"></span>
-                </label>
-            </section>
-        }
+        <partial name="_FormErrorAlert" />
 
-        <section class="grid gap-4 border-t border-slate-200 pt-5 sm:grid-cols-2">
-            <label asp-for="ModeRetrait" class="text-sm font-semibold text-slate-700">
-                Mode de retrait
-                <select asp-for="ModeRetrait" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2">
-                    <option value="">Choisir un mode</option>
-                    <option value="Magasin">Retrait en magasin</option>
-                    <option value="Livraison">Livraison</option>
-                </select>
-                <span asp-validation-for="ModeRetrait" class="text-rose-600"></span>
-            </label>
-            <label asp-for="DateRetraitPrevue" class="text-sm font-semibold text-slate-700">
-                Date de retrait prévue
-                <input asp-for="DateRetraitPrevue" type="date" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
-                <span asp-validation-for="DateRetraitPrevue" class="text-rose-600"></span>
-            </label>
-        </section>
+        <!-- Section 1 : Coordonnées -->
+        <section>
+            <div class="flex items-center justify-between border-b border-purple-50 pb-3 mb-4">
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-900">1. Coordonnées du client</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Utilisées pour votre ticket et le passage du livreur si
+                        livraison.</p>
+                    </div>
 
-        <button type="submit" class="w-full rounded-lg bg-purple-700 px-5 py-3 font-semibold text-white hover:bg-purple-800">Confirmer la commande</button>
-    </form>
+                    @if (Model.UtiliseCompte)
+                    {
+                        <span
+                            class="inline-flex items-center space-x-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-[11px] font-bold px-2.5 py-0.5 rounded-full">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            <span>Compte connecté</span>
+                        </span>
+                    }
+                </div>
 
-    <aside class="h-fit rounded-xl bg-white p-5 shadow-sm">
-        <h2 class="text-lg font-bold text-slate-900">Votre commande</h2>
-        <ul class="mt-4 space-y-3">
-            @foreach (var ligne in Model.Lignes)
-            {
-                <li class="flex justify-between gap-3 text-sm">
-                    <span>@ligne.Quantite × @ligne.Article.NomArticle</span>
-                    <span class="whitespace-nowrap">@ligne.SousTotal.ToString("0.00") DH</span>
-                </li>
-            }
-        </ul>
-        <dl class="mt-4 space-y-2 border-t border-slate-200 pt-4 text-sm">
-            <div class="flex justify-between"><dt>Sous-total</dt><dd>@Model.SousTotal.ToString("0.00") DH</dd></div>
-            <div class="flex justify-between"><dt>Remise (@PanierViewModel.TauxRemise.ToString("0.##") %)</dt><dd>− @Model.Remise.ToString("0.00") DH</dd></div>
-            <div class="flex justify-between text-base font-bold"><dt>Total</dt><dd>@Model.Total.ToString("0.00") DH</dd></div>
-        </dl>
-    </aside>
-</div>
+                @if (Model.UtiliseCompte)
+                {
+                    <div class="grid gap-3 text-sm sm:grid-cols-2 mb-4">
+                        <div class="bg-purple-50/40 border border-purple-100 rounded-2xl p-3.5">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Nom complet</span>
+                            <p class="mt-0.5 font-bold text-slate-900">@Model.NomComplet</p>
+                        </div>
+
+                        <div class="bg-purple-50/40 border border-purple-100 rounded-2xl p-3.5">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Email</span>
+                            <p class="mt-0.5 font-semibold text-slate-800">@Model.Email</p>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="grid gap-4 sm:grid-cols-2 mb-4">
+                        <div>
+                            <label asp-for="Prenom" class="block text-xs font-bold text-slate-700 mb-1.5">Prénom *</label>
+                            <input asp-for="Prenom" required placeholder="Votre prénom"
+                                   class="w-full bg-purple-50/40 border border-purple-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-300 focus:border-purple-400" />
+                            <span asp-validation-for="Prenom" class="text-rose-600 text-xs font-medium mt-1 block"></span>
+                        </div>
+
+                        <div>
+                            <label asp-for="Nom" class="block text-xs font-bold text-slate-700 mb-1.5">Nom *</label>
+                            <input asp-for="Nom" required placeholder="Votre nom"
+                                   class="w-full bg-purple-50/40 border border-purple-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-300 focus:border-purple-400" />
+                            <span asp-validation-for="Nom" class="text-rose-600 text-xs font-medium mt-1 block"></span>
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <label asp-for="Email" class="block text-xs font-bold text-slate-700 mb-1.5">Email
+                                (facultatif)</label>
+                                <input asp-for="Email" type="email" placeholder="vous@exemple.com"
+                                       class="w-full bg-purple-50/40 border border-purple-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-300 focus:border-purple-400" />
+                                <span asp-validation-for="Email" class="text-rose-600 text-xs font-medium mt-1 block"></span>
+                            </div>
+                        </div>
+                    }
+
+                    <!-- Téléphone & Adresse (toujours modifiables, obligatoires si Livraison) -->
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label asp-for="Telephone" class="block text-xs font-bold text-slate-700 mb-1.5">
+                                Téléphone <span id="telRequiredStar" class="text-rose-600">*</span>
+                            </label>
+                            <input id="inputTelephone" asp-for="Telephone"
+                                   value="@(Model.Telephone == "Non renseigné" ? "" : Model.Telephone)"
+                                   placeholder="06 00 00 00 00"
+                                   class="w-full bg-purple-50/40 border border-purple-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-300 focus:border-purple-400" />
+                            <span asp-validation-for="Telephone" class="text-rose-600 text-xs font-medium mt-1 block"></span>
+                        </div>
+
+                        <div>
+                            <label asp-for="Adresse" class="block text-xs font-bold text-slate-700 mb-1.5">
+                                Adresse <span id="adresseLabelHint" class="text-slate-400 font-medium">(facultative en
+                                magasin)</span>
+                            </label>
+                            <input id="inputAdresse" asp-for="Adresse"
+                                   value="@(Model.Adresse == "Non renseignée" ? "" : Model.Adresse)"
+                                   placeholder="Quartier, rue, immeuble..."
+                                   class="w-full bg-purple-50/40 border border-purple-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-300 focus:border-purple-400" />
+                            <span asp-validation-for="Adresse" class="text-rose-600 text-xs font-medium mt-1 block"></span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Section 2 : Modalités de retrait -->
+                <section class="border-t border-purple-50 pt-5">
+                    <h2 class="text-base font-extrabold text-slate-900 mb-4">2. Modalités de dépôt &amp; retrait</h2>
+
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label asp-for="ModeRetrait" class="block text-xs font-bold text-slate-700 mb-1.5">Mode choisi
+                                *</label>
+                                <select id="selectModeRetrait" asp-for="ModeRetrait" required onchange="updateLivraisonRules()"
+                                        class="w-full bg-purple-50/40 border border-purple-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-300 focus:border-purple-400">
+                                    <option value="Magasin">Magasin (Dépôt et retrait sur place)</option>
+                                    <option value="Livraison">Livraison (Collecte et retour à domicile)</option>
+                                </select>
+                                <span asp-validation-for="ModeRetrait" class="text-rose-600 text-xs font-medium mt-1 block"></span>
+                            </div>
+
+                            <div>
+                                <label asp-for="DateRetraitPrevue" class="block text-xs font-bold text-slate-700 mb-1.5">Date de
+                                    retrait prévue *</label>
+                                    <input asp-for="DateRetraitPrevue" type="date" min="@todayIso" value="@defaultRetrait" required
+                                           class="w-full bg-purple-50/40 border border-purple-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-300 focus:border-purple-400" />
+                                    <span asp-validation-for="DateRetraitPrevue"
+                                          class="text-rose-600 text-xs font-medium mt-1 block"></span>
+                                </div>
+                            </div>
+
+                            <!-- Info dynamique selon le mode -->
+                            <div id="modeInfoBanner"
+                                 class="mt-3.5 rounded-2xl bg-purple-50/70 border border-purple-200/70 px-4 py-2.5 text-xs text-purple-950">
+                                🏪 <strong>Option Magasin :</strong> Présentez votre code ticket au comptoir lors du dépôt de vos
+                                articles.
+                            </div>
+                        </section>
+
+                        <button type="submit"
+                                class="w-full inline-flex items-center justify-center space-x-2 rounded-xl bg-purple-300 hover:bg-purple-400 text-purple-950 px-5 py-3.5 text-sm font-bold shadow-sm shadow-purple-300/50 transition transform hover:-translate-y-0.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                      d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span>Confirmer la commande</span>
+                        </button>
+                    </form>
+
+                    <!-- Résumé latéral -->
+                    <aside class="h-fit bg-white/95 backdrop-blur-sm border border-purple-100 rounded-3xl p-6 shadow-xs sticky top-24">
+                        <h2 class="text-base font-extrabold text-slate-900 border-b border-purple-50 pb-3">Votre commande</h2>
+
+                        <ul class="mt-4 divide-y divide-purple-50">
+                            @foreach (var ligne in Model.Lignes)
+                            {
+                                <li class="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3 text-sm">
+                                    <span class="text-slate-700 font-medium">
+                                        <strong class="text-purple-800">@ligne.Quantite &times;</strong> @ligne.Article.NomArticle
+                                    </span>
+                                    <span class="font-bold text-slate-900 whitespace-nowrap">@ligne.SousTotal.ToString("0.00") DH</span>
+                                </li>
+                            }
+                        </ul>
+
+                        <dl class="mt-4 space-y-2.5 border-t border-purple-100 pt-4 text-sm">
+                            <div class="flex justify-between text-slate-600">
+                                <dt>Sous-total</dt>
+                                <dd class="font-bold text-slate-900">@Model.SousTotal.ToString("0.00") DH</dd>
+                            </div>
+                            @if (Model.Remise > 0)
+                            {
+                                <div class="flex justify-between text-emerald-700">
+                                    <dt>Remise (@PanierViewModel.TauxRemise.ToString("0.##") %)</dt>
+                                    <dd class="font-bold">− @Model.Remise.ToString("0.00") DH</dd>
+                                </div>
+                            }
+                            <div class="flex justify-between border-t border-purple-100 pt-3 text-base font-extrabold text-slate-900">
+                                <dt>Total TTC</dt>
+                                <dd class="text-lg text-purple-800">@Model.Total.ToString("0.00") DH</dd>
+                            </div>
+                        </dl>
+                    </aside>
+                </div>
+
+                @section Scripts {
+                    <script>
+                        function updateLivraisonRules() {
+                            const mode = document.getElementById('selectModeRetrait').value;
+                            const telInput = document.getElementById('inputTelephone');
+                            const adrInput = document.getElementById('inputAdresse');
+                            const adrHint = document.getElementById('adresseLabelHint');
+                            const banner = document.getElementById('modeInfoBanner');
+
+                            if (mode === 'Livraison') {
+                                telInput.required = true;
+                                adrInput.required = true;
+                                adrHint.innerHTML = '<span class="text-rose-600 font-bold">* (obligatoire pour la livraison)</span>';
+                                banner.innerHTML = '🚚 <strong>Option Livraison :</strong> Un livreur passera récupérer vos articles à votre adresse et vous les rapportera une fois prêts.';
+                            } else {
+                                telInput.required = true;
+                                adrInput.required = false;
+                                adrHint.innerHTML = '<span class="text-slate-400 font-medium">(facultative en magasin)</span>';
+                                banner.innerHTML = '🏪 <strong>Option Magasin :</strong> Présentez votre code ticket au comptoir lors du dépôt de vos articles.';
+                            }
+                        }
+                        updateLivraisonRules();
+                    </script>
+                }

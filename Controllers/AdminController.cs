@@ -219,7 +219,7 @@ namespace GestionPressing.Controllers
 
         // ==================== 3. COMMANDE COMPTOIR (SUR PLACE) ====================
 
-        [HttpGet]
+    [HttpGet]
         public IActionResult CommandeComptoir()
         {
             var vm = new CommandeComptoirViewModel
@@ -232,7 +232,7 @@ namespace GestionPressing.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult CommandeComptoir(CommandeComptoirViewModel model)
+        public async Task<IActionResult> CommandeComptoir(CommandeComptoirViewModel model)
         {
             var lignesSelectionnees = model.Lignes
                 .Where(l => l.Quantite > 0)
@@ -250,7 +250,7 @@ namespace GestionPressing.Controllers
                     string telClean = model.Telephone.Trim();
 
                     // Réutiliser le client s'il existe déjà par téléphone, sinon le créer
-                    var client = _context.Clients.FirstOrDefault(c => c.Telephone == telClean);
+                    var client = await _context.Clients.FirstOrDefaultAsync(c => c.Telephone == telClean);
                     if (client == null)
                     {
                         client = new Client
@@ -261,20 +261,19 @@ namespace GestionPressing.Controllers
                             Adresse = model.Adresse?.Trim()
                         };
                         _context.Clients.Add(client);
-                        _context.SaveChanges();
+                        await _context.SaveChangesAsync();
                     }
                     else if (!string.IsNullOrWhiteSpace(model.Adresse))
                     {
                         client.Adresse = model.Adresse.Trim();
                     }
 
-                    // Générer un CodeTicket unique (Ex: PRS-2026-006)
-                    int nextNum = (_context.Commandes.Max(c => (int?)c.Id) ?? 0) + 1;
-                    string codeTicket = $"PRS-{DateTime.Now.Year}-{nextNum:D3}";
+                    // Générer un CodeTicket unifié (Ex: PRS-2026-8F3A1C)
+                    string codeTicket = await GenererCodeTicketAsync();
 
-                    var articlesDb = _context.ArticleServices
+                    var articlesDb = await _context.ArticleServices
                         .Where(a => lignesSelectionnees.Select(l => l.ArticleServiceId).Contains(a.Id))
-                        .ToDictionary(a => a.Id);
+                        .ToDictionaryAsync(a => a.Id);
 
                     var nouvellesLignes = new List<LigneCommande>();
                     foreach (var item in lignesSelectionnees)
@@ -305,7 +304,7 @@ namespace GestionPressing.Controllers
                     };
 
                     _context.Commandes.Add(commande);
-                    _context.SaveChanges();
+                    await _context.SaveChangesAsync();
 
                     TempData["SuccessAlert"] = $"Commande comptoir {commande.CodeTicket} enregistrée avec succès ({commande.Total:0.00} DH).";
                     return RedirectToAction("Details", new { id = commande.Id });
@@ -322,7 +321,6 @@ namespace GestionPressing.Controllers
 
             return View(model);
         }
-
         private List<ComptoirLigneInput> ChargerLignesArticles(Dictionary<int, int>? quantitesExistantes)
         {
             return _context.ArticleServices
@@ -341,6 +339,19 @@ namespace GestionPressing.Controllers
                         : 0
                 })
                 .ToList();
+        }
+
+        private async Task<string> GenererCodeTicketAsync()
+        {
+            string codeTicket;
+            do
+            {
+                var suffixe = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+                codeTicket = $"PRS-{DateTime.Now.Year}-{suffixe}";
+            }
+            while (await _context.Commandes.AnyAsync(c => c.CodeTicket == codeTicket));
+
+            return codeTicket;
         }
     }
 }

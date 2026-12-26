@@ -3,62 +3,207 @@
     ViewData["Title"] = "Panier";
 }
 
-<h1 class="mb-6 text-3xl font-bold text-slate-900">Votre panier</h1>
+<!-- En-tête Panier -->
+<section class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-6">
+    <div>
+        <span
+            class="inline-flex items-center space-x-1.5 bg-purple-100/80 border border-purple-200 text-purple-900 text-xs font-bold px-3 py-1 rounded-full mb-2.5">
+            <span>🧺 Sélection PressingNet</span>
+        </span>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">Votre panier</h1>
+        <p class="mt-1 text-sm text-slate-500">Vérifiez vos articles et ajustez les quantités avant de valider.</p>
+    </div>
 
+    @if (Model.Lignes.Count > 0)
+    {
+        <a asp-controller="Home" asp-action="Index"
+           class="inline-flex items-center space-x-1.5 text-xs font-bold text-purple-800 bg-white/90 hover:bg-purple-50 border border-purple-200/80 px-4 py-2 rounded-full transition self-start sm:self-auto">
+            <span>&larr; Continuer mes achats</span>
+        </a>
+    }
+</section>
+
+<!-- Message d'information panier -->
 @if (TempData["PanierMessage"] is string message)
 {
-    <p class="mb-4 rounded-lg bg-amber-50 p-3 text-amber-800">@message</p>
+    <div id="panierAlert" role="alert"
+         class="mb-6 bg-amber-50/95 border border-amber-200 text-amber-900 rounded-2xl px-4 py-3 shadow-xs flex items-center justify-between gap-3">
+        <div class="flex items-center space-x-2.5 text-sm font-semibold">
+            <svg class="w-5 h-5 text-amber-600 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2"
+                 viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+            </svg>
+            <span>@message</span>
+        </div>
+        <button type="button" onclick="document.getElementById('panierAlert')?.remove()"
+                class="text-amber-600 hover:text-amber-900 text-xs font-bold px-2 py-1 rounded-lg hover:bg-amber-100 transition">
+            Fermer
+        </button>
+    </div>
 }
 
 @if (Model.Lignes.Count == 0)
 {
-    <div class="rounded-xl bg-white p-8 text-center shadow-sm">
-        <p class="text-slate-600">Votre panier est vide.</p>
-        <a asp-controller="Home" asp-action="Index" class="mt-4 inline-block rounded-lg bg-purple-700 px-5 py-2 font-semibold text-white">Voir le catalogue</a>
+    <!-- État Panier Vide -->
+    <div
+        class="bg-white/90 backdrop-blur-sm border border-purple-100 rounded-3xl p-12 text-center shadow-xs max-w-lg mx-auto my-6">
+        <div
+            class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-purple-100/80 border border-purple-200 text-purple-700 flex items-center justify-center">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z" />
+            </svg>
+        </div>
+
+        <h2 class="text-lg font-extrabold text-slate-900 mb-1">Votre panier est vide</h2>
+        <p class="text-sm text-slate-500 mb-6">Parcourez notre catalogue pour ajouter vos vêtements ou articles de maison.
+        </p>
+
+        <a asp-controller="Home" asp-action="Index"
+           class="inline-flex items-center space-x-2 rounded-xl bg-purple-300 hover:bg-purple-400 text-purple-950 px-6 py-3 text-sm font-bold shadow-xs transition">
+            <span>Voir le catalogue</span>
+            <span>&rarr;</span>
+        </a>
     </div>
 }
 else
 {
     <div class="grid gap-6 lg:grid-cols-3">
+        <!-- Colonne Gauche : Liste des articles -->
         <div class="space-y-4 lg:col-span-2">
             @foreach (var ligne in Model.Lignes)
             {
-                <article class="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-white p-5 shadow-sm">
-                    <div>
-                        <p class="font-bold text-slate-900">@ligne.Article.NomArticle</p>
-                        <p class="text-sm text-slate-600">@ligne.Article.TypePrestation · @ligne.Article.PrixUnitaire.ToString("0.00") DH / unité</p>
-                        <p class="mt-1 font-semibold text-purple-800">@ligne.SousTotal.ToString("0.00") DH</p>
+                <article
+                    class="pn-logo group bg-white/90 backdrop-blur-sm border border-purple-100 hover:border-purple-200 rounded-3xl p-4 sm:p-5 shadow-xs transition flex flex-wrap sm:flex-nowrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-4 min-w-0">
+                        <!-- Miniature Article ou Cintre PressingNet -->
+                        <div
+                            class="relative w-16 h-16 rounded-2xl bg-gradient-to-br from-purple-100/80 via-fuchsia-50/70 to-violet-100/80 border border-purple-200/60 overflow-hidden flex-shrink-0 flex items-center justify-center">
+                            @if (!string.IsNullOrWhiteSpace(ligne.Article.ImageUrl))
+                            {
+                                <img src="@ligne.Article.ImageUrl" alt="@ligne.Article.NomArticle"
+                                     onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+                                     class="w-full h-full object-cover" />
+                            }
+
+                            <div
+                                class="@(string.IsNullOrWhiteSpace(ligne.Article.ImageUrl) ? "flex" : "hidden") w-full h-full items-center justify-center">
+                                <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-11 h-11">
+                                    <g class="pn-hanger">
+                                        <path
+                                        d="M20 14.2C20 12.6 21.3 11.4 22.8 11.4C24.2 11.4 25.3 12.4 25.3 13.8C25.3 15.1 24.3 15.9 22.6 16.5L20 17.5"
+                                        stroke="#6B21A8" stroke-width="2.2" stroke-linecap="round" />
+                                        <path
+                                        d="M20 17.5L10.2 24.4C9.1 25.2 9.6 27 11 27H29C30.4 27 30.9 25.2 29.8 24.4L20 17.5Z"
+                                        fill="#FFFFFF" fill-opacity="0.85" stroke="#6B21A8" stroke-width="2.2"
+                                        stroke-linejoin="round" />
+                                        <path d="M15.5 23.8H24.5" stroke="#C084FC" stroke-width="1.5" stroke-linecap="round" />
+                                    </g>
+                                    <path class="pn-sparkle"
+                                          d="M12 10.2L12.75 12.25L14.8 13L12.75 13.75L12 15.8L11.25 13.75L9.2 13L11.25 12.25L12 10.2Z"
+                                          fill="#9333EA" />
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- Infos Article -->
+                        <div class="min-w-0">
+                            <p class="text-base font-extrabold text-slate-900 truncate">@ligne.Article.NomArticle</p>
+                            <p class="text-xs font-medium text-slate-500 mt-0.5">
+                                @ligne.Article.TypePrestation &bull; <span
+                                class="text-slate-700 font-semibold">@ligne.Article.PrixUnitaire.ToString("0.00") DH /
+                                unité</span>
+                            </p>
+                            <span
+                                class="inline-block mt-1.5 text-xs font-extrabold text-purple-800 bg-purple-50 border border-purple-200/70 px-2.5 py-0.5 rounded-lg">
+                                @ligne.SousTotal.ToString("0.00") DH
+                            </span>
+                        </div>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <form asp-action="Modifier" method="post">
+
+                    <!-- Contrôles Quantité & Suppression -->
+                    <div class="flex items-center gap-2 ml-auto sm:ml-0">
+                        <div class="inline-flex items-center bg-purple-50/70 border border-purple-200/80 rounded-xl p-1">
+                            <form asp-action="Modifier" method="post" class="inline">
+                                <input type="hidden" name="articleId" value="@ligne.Article.Id" />
+                                <input type="hidden" name="variation" value="-1" />
+                                <button type="submit" aria-label="Diminuer la quantité"
+                                        class="w-8 h-8 rounded-lg bg-white hover:bg-purple-200/70 text-purple-950 font-extrabold text-sm shadow-2xs transition flex items-center justify-center">
+                                    −
+                                </button>
+                            </form>
+
+                            <span class="min-w-9 text-center text-sm font-extrabold text-slate-900">@ligne.Quantite</span>
+
+                            <form asp-action="Modifier" method="post" class="inline">
+                                <input type="hidden" name="articleId" value="@ligne.Article.Id" />
+                                <input type="hidden" name="variation" value="1" />
+                                <button type="submit" aria-label="Augmenter la quantité"
+                                        class="w-8 h-8 rounded-lg bg-white hover:bg-purple-200/70 text-purple-950 font-extrabold text-sm shadow-2xs transition flex items-center justify-center">
+                                    +
+                                </button>
+                            </form>
+                        </div>
+
+                        <form asp-action="Supprimer" method="post" class="ml-1">
                             <input type="hidden" name="articleId" value="@ligne.Article.Id" />
-                            <input type="hidden" name="variation" value="-1" />
-                            <button type="submit" aria-label="Diminuer la quantité" class="h-9 w-9 rounded border border-slate-300 font-bold">−</button>
-                        </form>
-                        <span class="min-w-8 text-center font-semibold">@ligne.Quantite</span>
-                        <form asp-action="Modifier" method="post">
-                            <input type="hidden" name="articleId" value="@ligne.Article.Id" />
-                            <input type="hidden" name="variation" value="1" />
-                            <button type="submit" aria-label="Augmenter la quantité" class="h-9 w-9 rounded border border-slate-300 font-bold">+</button>
-                        </form>
-                        <form asp-action="Supprimer" method="post" class="ml-2">
-                            <input type="hidden" name="articleId" value="@ligne.Article.Id" />
-                            <button type="submit" class="text-sm font-semibold text-rose-700 hover:underline">Supprimer</button>
+                            <button type="submit" title="Supprimer cet article"
+                                    class="inline-flex items-center space-x-1 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200/70 text-xs font-bold transition">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                          d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                                </svg>
+                                <span class="hidden sm:inline">Supprimer</span>
+                            </button>
                         </form>
                     </div>
                 </article>
             }
         </div>
 
-        <aside class="h-fit rounded-xl bg-white p-5 shadow-sm">
-            <h2 class="text-lg font-bold text-slate-900">Récapitulatif</h2>
+        <!-- Colonne Droite : Récapitulatif -->
+        <aside class="h-fit bg-white/95 backdrop-blur-sm border border-purple-100 rounded-3xl p-6 shadow-xs sticky top-24">
+            <h2 class="text-base font-extrabold text-slate-900 border-b border-purple-50 pb-3">Récapitulatif</h2>
+
             <dl class="mt-4 space-y-3 text-sm">
-                <div class="flex justify-between"><dt>Articles</dt><dd>@Model.NombreArticles</dd></div>
-                <div class="flex justify-between"><dt>Sous-total</dt><dd>@Model.SousTotal.ToString("0.00") DH</dd></div>
-                <div class="flex justify-between"><dt>Remise (@PanierViewModel.TauxRemise.ToString("0.##") %)</dt><dd>− @Model.Remise.ToString("0.00") DH</dd></div>
-                <div class="flex justify-between border-t border-slate-200 pt-3 text-base font-bold"><dt>Total</dt><dd>@Model.Total.ToString("0.00") DH</dd></div>
+                <div class="flex items-center justify-between text-slate-600">
+                    <dt>Articles sélectionnés</dt>
+                    <dd class="font-bold text-slate-900">@Model.NombreArticles</dd>
+                </div>
+
+                <div class="flex items-center justify-between text-slate-600">
+                    <dt>Sous-total</dt>
+                    <dd class="font-bold text-slate-900">@Model.SousTotal.ToString("0.00") DH</dd>
+                </div>
+
+                @if (Model.Remise > 0)
+                {
+                    <div class="flex items-center justify-between text-emerald-700">
+                        <dt>Remise fidélité (@PanierViewModel.TauxRemise.ToString("0.##") %)</dt>
+                        <dd class="font-bold">− @Model.Remise.ToString("0.00") DH</dd>
+                    </div>
+                }
+                else
+                {
+                    <div class="rounded-xl bg-purple-50/80 border border-purple-200/70 px-3 py-2 text-xs text-purple-900">
+                        Ajoutez encore <strong>@((PanierViewModel.SeuilRemise - Model.SousTotal).ToString("0.00")) DH</strong>
+                        pour bénéficier de <strong>−10 %</strong> !
+                    </div>
+                }
+
+                <div
+                    class="flex items-center justify-between border-t border-purple-100 pt-3.5 text-base font-extrabold text-slate-900">
+                    <dt>Total à régler</dt>
+                    <dd class="text-lg text-purple-800">@Model.Total.ToString("0.00") DH</dd>
+                </div>
             </dl>
-            <a asp-controller="Commande" asp-action="Checkout" class="mt-5 block rounded-lg bg-purple-700 px-4 py-3 text-center font-semibold text-white hover:bg-purple-800">Continuer vers le checkout</a>
+
+            <a asp-controller="Commande" asp-action="Checkout"
+               class="mt-6 w-full inline-flex items-center justify-center space-x-2 rounded-xl bg-purple-300 hover:bg-purple-400 text-purple-950 px-5 py-3 text-sm font-bold shadow-sm shadow-purple-300/50 transition transform hover:-translate-y-0.5">
+                <span>Continuer vers le checkout</span>
+                <span>&rarr;</span>
+            </a>
         </aside>
     </div>
 }

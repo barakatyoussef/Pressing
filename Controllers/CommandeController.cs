@@ -38,7 +38,7 @@ namespace GestionPressing.Controllers
                     return Challenge();
                 }
 
-                RemplirInfosCompte(model, utilisateur);
+                RemplirInfosCompte(model, utilisateur, conserverSaisieFormulaire: false);
             }
 
             await RemplirResumeAsync(model, panier);
@@ -65,7 +65,7 @@ namespace GestionPressing.Controllers
                     return Challenge();
                 }
 
-                RemplirInfosCompte(model, utilisateur);
+                RemplirInfosCompte(model, utilisateur, conserverSaisieFormulaire: true);
             }
             else
             {
@@ -78,16 +78,34 @@ namespace GestionPressing.Controllers
                 {
                     ModelState.AddModelError(nameof(model.Prenom), "Le prénom est obligatoire.");
                 }
+            }
 
-                if (string.IsNullOrWhiteSpace(model.Telephone))
-                {
-                    ModelState.AddModelError(nameof(model.Telephone), "Le téléphone est obligatoire.");
-                }
+            // Téléphone obligatoire pour tous (ticket / contact)
+            if (string.IsNullOrWhiteSpace(model.Telephone) || model.Telephone.Trim() == "Non renseigné")
+            {
+                ModelState.AddModelError(nameof(model.Telephone), "Le numéro de téléphone est obligatoire.");
             }
 
             if (model.ModeRetrait is not ("Magasin" or "Livraison"))
             {
                 ModelState.AddModelError(nameof(model.ModeRetrait), "Choisissez un mode de retrait valide.");
+            }
+
+            // Adresse obligatoire si Livraison
+            if (model.ModeRetrait == "Livraison" &&
+                (string.IsNullOrWhiteSpace(model.Adresse) || model.Adresse.Trim() == "Non renseignée"))
+            {
+                ModelState.AddModelError(nameof(model.Adresse), "L'adresse est obligatoire pour une livraison à domicile.");
+            }
+
+            // Date de retrait >= Aujourd'hui
+            if (!model.DateRetraitPrevue.HasValue)
+            {
+                ModelState.AddModelError(nameof(model.DateRetraitPrevue), "La date de retrait prévue est obligatoire.");
+            }
+            else if (model.DateRetraitPrevue.Value.Date < DateTime.Today)
+            {
+                ModelState.AddModelError(nameof(model.DateRetraitPrevue), "La date de retrait ne peut pas être antérieure à aujourd'hui.");
             }
 
             var articles = panier.Count == 0
@@ -108,6 +126,29 @@ namespace GestionPressing.Controllers
                 return View(model);
             }
 
+            // Mettre à jour le profil ApplicationUser si téléphone/adresse ont été renseignés
+            if (utiliseCompte && utilisateur != null)
+            {
+                bool profilModifie = false;
+                string telSaisi = model.Telephone!.Trim();
+                string? adrSaisie = string.IsNullOrWhiteSpace(model.Adresse) ? null : model.Adresse.Trim();
+
+                if (utilisateur.PhoneNumber != telSaisi)
+                {
+                    utilisateur.PhoneNumber = telSaisi;
+                    profilModifie = true;
+                }
+                if (adrSaisie != null && utilisateur.Adresse != adrSaisie)
+                {
+                    utilisateur.Adresse = adrSaisie;
+                    profilModifie = true;
+                }
+                if (profilModifie)
+                {
+                    await _userManager.UpdateAsync(utilisateur);
+                }
+            }
+
             var client = await TrouverOuCreerClientAsync(model, utilisateur, utiliseCompte);
             var lignesCommande = articles.Select(article => new LigneCommande
             {
@@ -118,7 +159,7 @@ namespace GestionPressing.Controllers
             }).ToList();
 
             var sousTotal = lignesCommande.Sum(ligne => ligne.SousTotal);
-            var remise = Math.Round(sousTotal * PanierViewModel.TauxRemise / 100m, 2, MidpointRounding.AwayFromZero);
+            var remise = PanierViewModel.CalculerRemise(sousTotal);
             var commande = new Commande
             {
                 CodeTicket = await GenererCodeTicketAsync(),
@@ -217,22 +258,34 @@ namespace GestionPressing.Controllers
             string codeTicket;
             do
             {
-                codeTicket = $"PRS-{DateTime.Now:yyyyMMdd}-{Guid.NewGuid():N}".ToUpperInvariant();
+                var suffixe = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+                codeTicket = $"PRS-{DateTime.Now.Year}-{suffixe}";
             }
-            while (await _context.Commandes.AnyAsync(commande => commande.CodeTicket == codeTicket));
+            while (await _context.Commandes.AnyAsync(c => c.CodeTicket == codeTicket));
 
             return codeTicket;
         }
 
-        private static void RemplirInfosCompte(CheckoutViewModel model, ApplicationUser utilisateur)
+        private static void RemplirInfosCompte(
+            CheckoutViewModel model,
+            ApplicationUser utilisateur,
+            bool conserverSaisieFormulaire)
         {
             model.UtiliseCompte = true;
             model.NomComplet = utilisateur.NomComplet;
             model.Email = utilisateur.Email;
-            model.Telephone = string.IsNullOrWhiteSpace(utilisateur.PhoneNumber)
-                ? "Non renseigné"
-                : utilisateur.PhoneNumber.Trim();
-            model.Adresse = utilisateur.Adresse;
+
+            if (!conserverSaisieFormulaire || string.IsNullOrWhiteSpace(model.Telephone))
+            {
+                model.Telephone = string.IsNullOrWhiteSpace(utilisateur.PhoneNumber)
+                    ? null
+                    : utilisateur.PhoneNumber.Trim();
+            }
+
+            if (!conserverSaisieFormulaire || string.IsNullOrWhiteSpace(model.Adresse))
+            {
+                model.Adresse = utilisateur.Adresse;
+            }
         }
 
         private async Task<Client> TrouverOuCreerClientAsync(
@@ -241,32 +294,23 @@ namespace GestionPressing.Controllers
             bool utiliseCompte)
         {
             string? email;
-            string? telephonePourRecherche;
-            string telephone;
+            string telephone = model.Telephone!.Trim();
             string nom;
             string prenom;
-            string? adresse;
+            string? adresse = string.IsNullOrWhiteSpace(model.Adresse) ? null : model.Adresse.Trim();
 
             if (utiliseCompte)
             {
                 var nomParts = DecouperNom(utilisateur!.NomComplet);
                 email = string.IsNullOrWhiteSpace(utilisateur.Email) ? null : utilisateur.Email.Trim();
-                telephonePourRecherche = string.IsNullOrWhiteSpace(utilisateur.PhoneNumber)
-                    ? null
-                    : utilisateur.PhoneNumber.Trim();
-                telephone = telephonePourRecherche ?? "Non renseigné";
                 nom = nomParts.Nom;
                 prenom = nomParts.Prenom;
-                adresse = utilisateur.Adresse;
             }
             else
             {
                 email = string.IsNullOrWhiteSpace(model.Email) ? null : model.Email.Trim();
-                telephonePourRecherche = model.Telephone!.Trim();
-                telephone = telephonePourRecherche;
                 nom = model.Nom!.Trim();
                 prenom = model.Prenom!.Trim();
-                adresse = string.IsNullOrWhiteSpace(model.Adresse) ? null : model.Adresse.Trim();
             }
 
             Client? client = null;
@@ -275,9 +319,9 @@ namespace GestionPressing.Controllers
                 client = await _context.Clients.FirstOrDefaultAsync(c => c.Email == email);
             }
 
-            if (client == null && telephonePourRecherche != null)
+            if (client == null)
             {
-                client = await _context.Clients.FirstOrDefaultAsync(c => c.Telephone == telephonePourRecherche);
+                client = await _context.Clients.FirstOrDefaultAsync(c => c.Telephone == telephone);
             }
 
             if (client == null)
@@ -295,6 +339,16 @@ namespace GestionPressing.Controllers
             if (string.IsNullOrWhiteSpace(client.Email) && email != null)
             {
                 client.Email = email;
+            }
+
+            if (string.IsNullOrWhiteSpace(client.Telephone) || client.Telephone == "Non renseigné")
+            {
+                client.Telephone = telephone;
+            }
+
+            if (!string.IsNullOrWhiteSpace(adresse))
+            {
+                client.Adresse = adresse;
             }
 
             return client;
@@ -336,10 +390,7 @@ namespace GestionPressing.Controllers
 
             model.Lignes = lignes;
             model.SousTotal = lignes.Sum(ligne => ligne.SousTotal);
-            model.Remise = Math.Round(
-                model.SousTotal * PanierViewModel.TauxRemise / 100m,
-                2,
-                MidpointRounding.AwayFromZero);
+            model.Remise = PanierViewModel.CalculerRemise(model.SousTotal);
             model.Total = model.SousTotal - model.Remise;
         }
     }

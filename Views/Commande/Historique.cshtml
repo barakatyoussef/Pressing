@@ -3,12 +3,36 @@
     ViewData["Title"] = "Mes commandes";
 }
 
-<h1 class="mb-6 text-3xl font-bold text-slate-900">Mes commandes</h1>
+<!-- En-tête Historique -->
+<section class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-6">
+    <div>
+        <span class="inline-flex items-center space-x-1.5 bg-purple-100/80 border border-purple-200 text-purple-900 text-xs font-bold px-3 py-1 rounded-full mb-2.5">
+            <span>📋 Historique client</span>
+        </span>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">Mes commandes</h1>
+        <p class="mt-1 text-sm text-slate-500">Retrouvez tous vos dépôts et téléchargez vos reçus.</p>
+    </div>
+
+    <a asp-controller="Home" asp-action="Index"
+       class="inline-flex items-center space-x-1.5 rounded-xl bg-purple-300 hover:bg-purple-400 text-purple-950 px-4 py-2.5 text-xs sm:text-sm font-bold shadow-xs transition self-start sm:self-auto">
+        <span>+ Nouvelle commande</span>
+    </a>
+</section>
 
 @if (Model.Count == 0)
 {
-    <div class="rounded-xl bg-white p-8 text-center text-slate-600 shadow-sm">
-        Aucune commande n'est associée à votre compte.
+    <div class="bg-white/90 backdrop-blur-sm border border-purple-100 rounded-3xl p-12 text-center shadow-xs max-w-lg mx-auto my-6">
+        <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-purple-100/80 border border-purple-200 text-purple-700 flex items-center justify-center">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+        </div>
+        <h2 class="text-lg font-extrabold text-slate-900 mb-1">Aucune commande trouvée</h2>
+        <p class="text-sm text-slate-500 mb-6">Aucune commande n'est encore associée à votre compte.</p>
+        <a asp-controller="Home" asp-action="Index"
+           class="inline-flex items-center space-x-1.5 rounded-xl bg-purple-300 hover:bg-purple-400 text-purple-950 px-5 py-2.5 text-sm font-bold transition">
+            <span>Découvrir le catalogue</span>
+        </a>
     </div>
 }
 else
@@ -16,15 +40,63 @@ else
     <div class="space-y-4">
         @foreach (var commande in Model)
         {
-            <article class="rounded-xl bg-white p-5 shadow-sm">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <p class="font-mono font-bold text-purple-800">@commande.CodeTicket</p>
-                        <p class="mt-1 text-sm text-slate-600">Commande du @commande.DateCommande.ToString("dd/MM/yyyy HH:mm") · @commande.Statut</p>
+            string badgeClass = commande.Statut switch
+            {
+                "En attente" => "bg-amber-50 text-amber-800 border-amber-200",
+                "En lavage" => "bg-sky-50 text-sky-800 border-sky-200",
+                "Repassage" => "bg-indigo-50 text-indigo-800 border-indigo-200",
+                "Prêt" => "bg-purple-100 text-purple-900 border-purple-300",
+                "Livré" => "bg-emerald-50 text-emerald-800 border-emerald-200",
+                _ => "bg-slate-100 text-slate-700 border-slate-200"
+            };
+
+            <article class="bg-white/95 backdrop-blur-sm border border-purple-100 hover:border-purple-200 rounded-3xl p-5 sm:p-6 shadow-xs transition">
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div class="space-y-1.5">
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <span class="font-mono text-base font-extrabold text-purple-900 bg-purple-50 border border-purple-200/80 px-3 py-0.5 rounded-xl">
+                                @commande.CodeTicket
+                            </span>
+
+                            <span class="px-3 py-0.5 rounded-full text-xs font-bold border @badgeClass">
+                                @commande.Statut
+                            </span>
+
+                            @if (commande.EstPaye)
+                            {
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    ✓ Payé
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                    À régler
+                                </span>
+                            }
+                        </div>
+
+                        <p class="text-xs sm:text-sm text-slate-500">
+                            Déposée le <strong class="text-slate-700">@commande.DateCommande.ToString("dd/MM/yyyy HH:mm")</strong>
+                            &bull; Retrait : <strong class="text-slate-700">@commande.ModeRetrait</strong> (prévu le @commande.DateRetraitPrevue.ToString("dd/MM/yyyy"))
+                        </p>
                     </div>
-                    <div class="text-right">
-                        <p class="font-bold text-slate-900">@commande.Total.ToString("0.00") DH</p>
-                        <a asp-action="Recu" asp-route-codeTicket="@commande.CodeTicket" class="text-sm font-semibold text-purple-700 hover:underline">Voir le reçu</a>
+
+                    <div class="flex items-center gap-3 ml-auto sm:ml-0">
+                        <div class="text-right">
+                            <span class="block text-[11px] font-semibold uppercase text-slate-400">Total</span>
+                            <p class="text-lg font-extrabold text-slate-900">@commande.Total.ToString("0.00") DH</p>
+                        </div>
+
+                        <a asp-action="Suivi" asp-route-codeTicket="@commande.CodeTicket"
+                           class="px-3.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200/70 text-xs font-bold transition">
+                            Suivre
+                        </a>
+
+                        <a asp-action="Recu" asp-route-codeTicket="@commande.CodeTicket"
+                           class="px-4 py-2 rounded-xl bg-purple-300 hover:bg-purple-400 text-purple-950 text-xs font-bold shadow-2xs transition">
+                            Voir le reçu
+                        </a>
                     </div>
                 </div>
             </article>
