@@ -4,108 +4,245 @@
     ViewData["Title"] = $"Ticket {Model.CodeTicket}";
     var etapes = ViewBag.EtapesWorkflow as string[] ?? Array.Empty<string>();
     int currentIdx = Array.IndexOf(etapes, Model.Statut);
+
+    decimal sousTotalArticles = Model.LignesCommande?.Sum(l => l.SousTotal) ?? 0m;
+    decimal remiseAppliquee = sousTotalArticles - Model.Total;
 }
 
-<div class="mb-5 flex items-center justify-between">
-    <a asp-action="Commandes" class="text-xs font-bold text-purple-700 hover:underline">&larr; Retour aux commandes</a>
+<style>
+    @@page {
+        size: A4 portrait;
+        margin: 0mm;
+    }
+
+    @@media print {
+        body {
+            background: #FFFFFF !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        body * {
+            visibility: hidden;
+        }
+
+        #printableTicket,
+        #printableTicket * {
+            visibility: visible;
+        }
+
+        #printableTicket {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            padding: 14mm 16mm;
+            box-sizing: border-box;
+        }
+
+        .no-print {
+            display: none !important;
+        }
+
+        .print-only {
+            display: flex !important;
+        }
+
+        .print-only-block {
+            display: block !important;
+        }
+
+        .print-card {
+            box-shadow: none !important;
+            border: 1px solid #E9D5FF !important;
+            background: #FFFFFF !important;
+        }
+
+        .print-grid-reset {
+            display: block !important;
+        }
+
+        .print-grid-reset > div {
+            margin-bottom: 14px !important;
+        }
+    }
+</style>
+
+<!-- Barre d'actions supérieure (masquée à l'impression) -->
+<div class="no-print mb-5 flex flex-wrap items-center justify-between gap-3">
+    <a asp-action="Commandes"
+       class="inline-flex items-center space-x-1.5 text-xs font-bold text-purple-800 bg-white/90 hover:bg-purple-50 border border-purple-200/80 px-4 py-2 rounded-full transition">
+        <span>&larr; Retour aux commandes</span>
+    </a>
+
     <button type="button" onclick="window.print()"
-            class="px-3.5 py-1.5 rounded-xl bg-white border border-purple-200 text-xs font-bold text-slate-700 hover:bg-purple-50 transition">
-        Imprimer le ticket
+            class="inline-flex items-center space-x-1.5 rounded-xl bg-purple-300 hover:bg-purple-400 text-purple-950 px-5 py-2.5 text-xs sm:text-sm font-bold shadow-xs transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z" />
+        </svg>
+        <span>Imprimer le ticket</span>
     </button>
 </div>
 
-<!-- Stepper Workflow -->
-<div class="bg-white/95 border border-purple-100 rounded-3xl p-6 mb-6 shadow-xs">
-    <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
-        <div>
-            <span class="text-xs font-bold uppercase text-purple-600">Ticket Pressing</span>
-            <h1 class="text-2xl font-extrabold text-slate-900">@Model.CodeTicket</h1>
+<!-- Zone imprimable complète -->
+<div id="printableTicket">
+
+    <!-- En-tête officiel PressingNet (visible uniquement dans le PDF / impression) -->
+    <div class="hidden print-only items-start justify-between gap-4 border-b border-purple-200 pb-5 mb-5">
+        <div class="flex items-center space-x-3">
+            <div class="w-11 h-11 rounded-2xl overflow-hidden flex-shrink-0">
+                <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+                    <defs>
+                        <linearGradient id="pnAdminRecuBg" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#E9D5FF" />
+                            <stop offset="52%" stop-color="#F5EEFF" />
+                            <stop offset="100%" stop-color="#F5D0FE" />
+                        </linearGradient>
+                        <linearGradient id="pnAdminRecuStroke" x1="8" y1="10" x2="32" y2="30" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#4C1D95" />
+                            <stop offset="100%" stop-color="#A21CAF" />
+                        </linearGradient>
+                    </defs>
+                    <rect x="0.75" y="0.75" width="38.5" height="38.5" rx="13" fill="url(#pnAdminRecuBg)" stroke="#D8B4FE" stroke-width="1.5" />
+                    <path d="M20 14.2C20 12.6 21.3 11.4 22.8 11.4C24.2 11.4 25.3 12.4 25.3 13.8C25.3 15.1 24.3 15.9 22.6 16.5L20 17.5" stroke="url(#pnAdminRecuStroke)" stroke-width="2.2" stroke-linecap="round" />
+                    <path d="M20 17.5L10.2 24.4C9.1 25.2 9.6 27 11 27H29C30.4 27 30.9 25.2 29.8 24.4L20 17.5Z" fill="#FFFFFF" fill-opacity="0.85" stroke="url(#pnAdminRecuStroke)" stroke-width="2.2" stroke-linejoin="round" />
+                    <path d="M15.5 23.8H24.5" stroke="#C084FC" stroke-width="1.5" stroke-linecap="round" />
+                    <path d="M12 10.2L12.75 12.25L14.8 13L12.75 13.75L12 15.8L11.25 13.75L9.2 13L11.25 12.25L12 10.2Z" fill="#9333EA" />
+                </svg>
+            </div>
+            <div>
+                <span class="font-logo font-bold text-xl tracking-tight text-slate-900">
+                    Pressing<span class="text-purple-600">Net</span>
+                </span>
+                <p class="text-sm font-extrabold text-slate-800">Ticket de dépôt &amp; Reçu client</p>
+            </div>
         </div>
 
-        <div class="flex items-center gap-2">
-            <form asp-action="TogglePaiement" method="post">
-                <input type="hidden" name="id" value="@Model.Id" />
-                <input type="hidden" name="returnTo" value="Details" />
-                <button type="submit"
-                        class="px-4 py-2 rounded-xl text-xs font-bold border transition @(Model.EstPaye ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100")">
-                    @(Model.EstPaye ? "✓ Commande Payée" : "Marquer comme Payée")
-                </button>
-            </form>
+        <div class="text-right bg-purple-50 border border-purple-200 rounded-2xl px-4 py-2.5">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-purple-600">Numéro de Ticket</p>
+            <p class="font-mono text-base font-extrabold text-purple-950">@Model.CodeTicket</p>
+            <p class="mt-0.5 text-[11px] font-bold @(Model.EstPaye ? "text-emerald-700" : "text-amber-700")">
+                @(Model.EstPaye ? "✓ Payé" : "À régler au retrait")
+            </p>
         </div>
     </div>
 
-    <!-- Étapes cliquables -->
-    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
-        @for (int i = 0; i < etapes.Length; i++)
-        {
-            bool isDone = i <= currentIdx;
-            bool isCurrent = i == currentIdx;
+    <!-- Stepper Workflow (visible uniquement à l'écran) -->
+    <div class="no-print bg-white/95 border border-purple-100 rounded-3xl p-6 mb-6 shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+            <div>
+                <span class="text-xs font-bold uppercase text-purple-600">Ticket Pressing</span>
+                <h1 class="text-2xl font-extrabold text-slate-900">@Model.CodeTicket</h1>
+            </div>
 
-            <form asp-action="ChangerStatut" method="post">
-                <input type="hidden" name="id" value="@Model.Id" />
-                <input type="hidden" name="nouveauStatut" value="@etapes[i]" />
-                <input type="hidden" name="returnTo" value="Details" />
-                <button type="submit"
-                        class="w-full py-2.5 px-3 rounded-xl text-xs font-bold border text-center transition @(isCurrent ? "bg-purple-300 text-purple-950 border-purple-400 shadow-xs" : isDone ? "bg-purple-50 text-purple-800 border-purple-200" : "bg-slate-50 text-slate-400 border-slate-200 hover:bg-purple-50/50")">
-                    @(i + 1). @etapes[i]
-                </button>
-            </form>
-        }
-    </div>
-</div>
-
-<!-- Infos Client + Lignes de commande -->
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-    <div class="bg-white/95 border border-purple-100 rounded-3xl p-6 shadow-xs space-y-3 text-sm">
-        <h2 class="text-base font-bold text-slate-900 border-b border-purple-50 pb-2">Informations Client</h2>
-        <p><span class="text-slate-400">Nom :</span> <strong class="text-slate-800">@Model.Client?.Prenom @Model.Client?.Nom</strong></p>
-        <p><span class="text-slate-400">Téléphone :</span> <strong class="text-slate-800">@Model.Client?.Telephone</strong></p>
-        @if (!string.IsNullOrEmpty(Model.Client?.Adresse))
-        {
-            <p><span class="text-slate-400">Adresse :</span> <span class="text-slate-700">@Model.Client.Adresse</span></p>
-        }
-        <p><span class="text-slate-400">Mode retrait :</span> <strong class="text-purple-800">@Model.ModeRetrait</strong></p>
-        <p><span class="text-slate-400">Dépôt :</span> @Model.DateCommande.ToString("dd/MM/yyyy HH:mm")</p>
-        <p><span class="text-slate-400">Retrait prévu :</span> <strong>@Model.DateRetraitPrevue.ToString("dd/MM/yyyy")</strong></p>
-    </div>
-
-    <div class="lg:col-span-2 bg-white/95 border border-purple-100 rounded-3xl overflow-hidden shadow-xs">
-        <div class="px-6 py-4 border-b border-purple-50">
-            <h2 class="text-base font-bold text-slate-900">Articles confiés</h2>
+            <div class="flex items-center gap-2">
+                <form asp-action="TogglePaiement" method="post">
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <input type="hidden" name="returnTo" value="Details" />
+                    <button type="submit"
+                            class="px-4 py-2 rounded-xl text-xs font-bold border transition @(Model.EstPaye ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100")">
+                        @(Model.EstPaye ? "✓ Commande Payée" : "Marquer comme Payée")
+                    </button>
+                </form>
+            </div>
         </div>
 
-        <table class="w-full text-left border-collapse text-sm">
-            <thead>
-                <tr class="bg-purple-50/60 text-[11px] font-bold uppercase text-slate-500">
-                    <th class="py-3 px-6">Article / Prestation</th>
-                    <th class="py-3 px-4 text-center">Qté</th>
-                    <th class="py-3 px-4 text-right">Prix Unit.</th>
-                    <th class="py-3 px-6 text-right">Sous-Total</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-purple-50">
-                @if (Model.LignesCommande != null)
-                {
-                    foreach (var ligne in Model.LignesCommande)
+        <!-- Étapes cliquables -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            @for (int i = 0; i < etapes.Length; i++)
+            {
+                bool isDone = i <= currentIdx;
+                bool isCurrent = i == currentIdx;
+
+                <form asp-action="ChangerStatut" method="post">
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <input type="hidden" name="nouveauStatut" value="@etapes[i]" />
+                    <input type="hidden" name="returnTo" value="Details" />
+                    <button type="submit"
+                            class="w-full py-2.5 px-3 rounded-xl text-xs font-bold border text-center transition @(isCurrent ? "bg-purple-300 text-purple-950 border-purple-400 shadow-xs" : isDone ? "bg-purple-50 text-purple-800 border-purple-200" : "bg-slate-50 text-slate-400 border-slate-200 hover:bg-purple-50/50")">
+                        @(i + 1). @etapes[i]
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+
+    <!-- Infos Client + Lignes de commande -->
+    <div class="print-grid-reset grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="print-card bg-white/95 border border-purple-100 rounded-3xl p-6 shadow-xs space-y-3 text-sm h-fit">
+            <h2 class="text-base font-bold text-slate-900 border-b border-purple-50 pb-2">Informations Client</h2>
+            <p><span class="text-slate-400">Nom :</span> <strong class="text-slate-800">@Model.Client?.Prenom @Model.Client?.Nom</strong></p>
+            <p><span class="text-slate-400">Téléphone :</span> <strong class="text-slate-800">@Model.Client?.Telephone</strong></p>
+            @if (!string.IsNullOrEmpty(Model.Client?.Adresse))
+            {
+                <p><span class="text-slate-400">Adresse :</span> <span class="text-slate-700">@Model.Client.Adresse</span></p>
+            }
+            <p><span class="text-slate-400">Mode retrait :</span> <strong class="text-purple-800">@Model.ModeRetrait</strong></p>
+            <p><span class="text-slate-400">Dépôt :</span> @Model.DateCommande.ToString("dd/MM/yyyy HH:mm")</p>
+            <p><span class="text-slate-400">Retrait prévu :</span> <strong>@Model.DateRetraitPrevue.ToString("dd/MM/yyyy")</strong></p>
+            <p><span class="text-slate-400">Statut :</span> <strong class="text-purple-900">@Model.Statut</strong></p>
+            <p>
+                <span class="text-slate-400">Règlement :</span>
+                <strong class="@(Model.EstPaye ? "text-emerald-700" : "text-amber-700")">
+                    @(Model.EstPaye ? "Payé" : "À régler au retrait")
+                </strong>
+            </p>
+        </div>
+
+        <div class="print-card lg:col-span-2 bg-white/95 border border-purple-100 rounded-3xl overflow-hidden shadow-xs h-fit">
+            <div class="px-6 py-4 border-b border-purple-50">
+                <h2 class="text-base font-bold text-slate-900">Articles confiés</h2>
+            </div>
+
+            <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                    <tr class="bg-purple-50/60 text-[11px] font-bold uppercase text-slate-500">
+                        <th class="py-3 px-6">Article / Prestation</th>
+                        <th class="py-3 px-4 text-center">Qté</th>
+                        <th class="py-3 px-4 text-right">Prix Unit.</th>
+                        <th class="py-3 px-6 text-right">Sous-Total</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-purple-50">
+                    @if (Model.LignesCommande != null)
                     {
-                        <tr>
-                            <td class="py-3.5 px-6">
-                                <span class="font-bold text-slate-800">@ligne.ArticleService?.NomArticle</span>
-                                <span class="block text-xs text-slate-400">@ligne.ArticleService?.TypePrestation</span>
-                            </td>
-                            <td class="py-3.5 px-4 text-center font-bold">@ligne.Quantite</td>
-                            <td class="py-3.5 px-4 text-right text-slate-600">@ligne.PrixUnitaireApplique.ToString("0.00") DH</td>
-                            <td class="py-3.5 px-6 text-right font-extrabold text-slate-900">@ligne.SousTotal.ToString("0.00") DH</td>
+                        foreach (var ligne in Model.LignesCommande)
+                        {
+                            <tr>
+                                <td class="py-3.5 px-6">
+                                    <span class="font-bold text-slate-800">@ligne.ArticleService?.NomArticle</span>
+                                    <span class="block text-xs text-slate-400">@ligne.ArticleService?.TypePrestation</span>
+                                </td>
+                                <td class="py-3.5 px-4 text-center font-bold">@ligne.Quantite</td>
+                                <td class="py-3.5 px-4 text-right text-slate-600">@ligne.PrixUnitaireApplique.ToString("0.00") DH</td>
+                                <td class="py-3.5 px-6 text-right font-extrabold text-slate-900">@ligne.SousTotal.ToString("0.00") DH</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+                <tfoot>
+                    @if (remiseAppliquee > 0)
+                    {
+                        <tr class="border-t border-purple-50 bg-white text-xs text-slate-500">
+                            <td colspan="3" class="py-2.5 px-6 text-right font-semibold">Sous-total</td>
+                            <td class="py-2.5 px-6 text-right font-bold text-slate-700">@sousTotalArticles.ToString("0.00") DH</td>
+                        </tr>
+                        <tr class="bg-white text-xs text-emerald-700">
+                            <td colspan="3" class="py-2 px-6 text-right font-semibold">Remise fidélité (−10 %)</td>
+                            <td class="py-2 px-6 text-right font-bold">− @remiseAppliquee.ToString("0.00") DH</td>
                         </tr>
                     }
-                }
-            </tbody>
-            <tfoot>
-                <tr class="bg-purple-50/80 font-extrabold text-slate-900">
-                    <td colspan="3" class="py-4 px-6 text-right uppercase text-xs tracking-wider text-purple-900">Total TTC</td>
-                    <td class="py-4 px-6 text-right text-lg text-purple-900">@Model.Total.ToString("0.00") DH</td>
-                </tr>
-            </tfoot>
-        </table>
+                    <tr class="bg-purple-50/80 font-extrabold text-slate-900 border-t border-purple-100">
+                        <td colspan="3" class="py-4 px-6 text-right uppercase text-xs tracking-wider text-purple-900">Total TTC</td>
+                        <td class="py-4 px-6 text-right text-lg text-purple-900">@Model.Total.ToString("0.00") DH</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+
+    <!-- Note de bas de page (visible uniquement dans le PDF / impression) -->
+    <div class="hidden print-only-block mt-6 pt-4 border-t border-purple-100 text-center text-xs text-slate-500">
+        Merci pour votre confiance — Conservez votre code ticket <strong class="font-mono text-purple-900">@Model.CodeTicket</strong> pour suivre l'avancement ou retirer vos articles.
     </div>
 </div>

@@ -34,9 +34,8 @@ namespace GestionPressing.Models
         [StringLength(60)]
         public string Prenom { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = "Le téléphone est obligatoire pour le ticket.")]
-        [Phone(ErrorMessage = "Numéro de téléphone invalide.")]
-        [StringLength(20)]
+        [Required(ErrorMessage = "Le numéro de téléphone est obligatoire.")]
+        [RegularExpression(@"^0\d{9}$", ErrorMessage = "Le numéro doit contenir exactement 10 chiffres sans +212 (ex: 0657890076).")]
         public string Telephone { get; set; } = string.Empty;
 
         [StringLength(200)]

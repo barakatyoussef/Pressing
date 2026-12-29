@@ -85,6 +85,12 @@ namespace GestionPressing.Controllers
             {
                 ModelState.AddModelError(nameof(model.Telephone), "Le numéro de téléphone est obligatoire.");
             }
+            
+            string telNettoye = (model.Telephone ?? string.Empty).Trim();
+            if (!System.Text.RegularExpressions.Regex.IsMatch(telNettoye, @"^0\d{9}$"))
+            {
+                ModelState.AddModelError(nameof(model.Telephone), "Le numéro doit contenir exactement 10 chiffres sans +212 (ex: 0657890076).");
+            }
 
             if (model.ModeRetrait is not ("Magasin" or "Livraison"))
             {

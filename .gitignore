@@ -487,5 +487,5 @@ $RECYCLE.BIN/
 bin/
 obj/
 .vs/
-wwwroot/images/articles/*
-!wwwroot/images/articles/.gitkeep
+#wwwroot/images/articles/*
+#!wwwroot/images/articles/.gitkeep

@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using GestionPressing.Data;
 using GestionPressing.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -7,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace GestionPressing.Controllers
 {
     [Authorize(Roles = "Admin")]
+    [Route("admin/[action]/{id?}")]
     public class AdminController : Controller
     {
         private readonly PressingDbContext _context;
@@ -27,12 +29,11 @@ namespace GestionPressing.Controllers
 
         // ==================== 1. DASHBOARD ANALYTIQUE (LINQ) ====================
 
-        [HttpGet]
+        [HttpGet("/admin")]
         public IActionResult Dashboard()
         {
             var commandesQuery = _context.Commandes.AsQueryable();
 
-            // Répartition par statut via LINQ GroupBy
             var countsByStatut = commandesQuery
                 .GroupBy(c => c.Statut)
                 .Select(g => new { Statut = g.Key, Count = g.Count() })
@@ -43,7 +44,6 @@ namespace GestionPressing.Controllers
                 etape => countsByStatut.ContainsKey(etape) ? countsByStatut[etape] : 0
             );
 
-            // Top 5 des articles les plus commandés via LINQ
             var topArticles = _context.LignesCommande
                 .Include(l => l.ArticleService)
                 .Where(l => l.ArticleService != null)
@@ -219,7 +219,7 @@ namespace GestionPressing.Controllers
 
         // ==================== 3. COMMANDE COMPTOIR (SUR PLACE) ====================
 
-    [HttpGet]
+        [HttpGet]
         public IActionResult CommandeComptoir()
         {
             var vm = new CommandeComptoirViewModel
@@ -243,13 +243,23 @@ namespace GestionPressing.Controllers
                 ModelState.AddModelError("", "Veuillez sélectionner au moins un article avec une quantité supérieure à 0.");
             }
 
+            // Validation stricte du numéro (10 chiffres exactement, sans +212)
+            string telClean = (model.Telephone ?? string.Empty).Trim();
+            if (!Regex.IsMatch(telClean, @"^0\d{9}$"))
+            {
+                ModelState.AddModelError(nameof(model.Telephone), "Le numéro de téléphone doit contenir exactement 10 chiffres sans +212 (ex: 0657890076).");
+            }
+
+            // Validation de la date de retrait (>= aujourd'hui)
+            if (model.DateRetraitPrevue.Date < DateTime.Today)
+            {
+                ModelState.AddModelError(nameof(model.DateRetraitPrevue), "La date de retrait ne peut pas être antérieure à aujourd'hui.");
+            }
+
             if (ModelState.IsValid)
             {
                 try
                 {
-                    string telClean = model.Telephone.Trim();
-
-                    // Réutiliser le client s'il existe déjà par téléphone, sinon le créer
                     var client = await _context.Clients.FirstOrDefaultAsync(c => c.Telephone == telClean);
                     if (client == null)
                     {
@@ -268,7 +278,6 @@ namespace GestionPressing.Controllers
                         client.Adresse = model.Adresse.Trim();
                     }
 
-                    // Générer un CodeTicket unifié (Ex: PRS-2026-8F3A1C)
                     string codeTicket = await GenererCodeTicketAsync();
 
                     var articlesDb = await _context.ArticleServices
@@ -290,6 +299,11 @@ namespace GestionPressing.Controllers
                         }
                     }
 
+                    // Application de la remise fidélité (-10% dès 100 DH)
+                    decimal sousTotal = nouvellesLignes.Sum(l => l.SousTotal);
+                    decimal remise = PanierViewModel.CalculerRemise(sousTotal);
+                    decimal totalNet = sousTotal - remise;
+
                     var commande = new Commande
                     {
                         CodeTicket = codeTicket,
@@ -299,14 +313,17 @@ namespace GestionPressing.Controllers
                         Statut = "En attente",
                         EstPaye = model.EstPaye,
                         ClientId = client.Id,
-                        Total = nouvellesLignes.Sum(l => l.SousTotal),
+                        Total = totalNet,
                         LignesCommande = nouvellesLignes
                     };
 
                     _context.Commandes.Add(commande);
                     await _context.SaveChangesAsync();
 
-                    TempData["SuccessAlert"] = $"Commande comptoir {commande.CodeTicket} enregistrée avec succès ({commande.Total:0.00} DH).";
+                    TempData["SuccessAlert"] = remise > 0
+                        ? $"Commande comptoir {commande.CodeTicket} enregistrée ({commande.Total:0.00} DH après remise de −{remise:0.00} DH)."
+                        : $"Commande comptoir {commande.CodeTicket} enregistrée avec succès ({commande.Total:0.00} DH).";
+
                     return RedirectToAction("Details", new { id = commande.Id });
                 }
                 catch (DbUpdateException)
@@ -315,12 +332,12 @@ namespace GestionPressing.Controllers
                 }
             }
 
-            // Recharger les libellés et prix des articles en cas d'erreur de validation
             var quantitesSaisies = model.Lignes.ToDictionary(l => l.ArticleServiceId, l => l.Quantite);
             model.Lignes = ChargerLignesArticles(quantitesSaisies);
 
             return View(model);
         }
+
         private List<ComptoirLigneInput> ChargerLignesArticles(Dictionary<int, int>? quantitesExistantes)
         {
             return _context.ArticleServices

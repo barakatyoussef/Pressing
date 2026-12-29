@@ -7,6 +7,8 @@ using Microsoft.AspNetCore.Authorization;
 namespace GestionPressing.Controllers
 {
     [Authorize(Roles = "Admin")]
+    [Route("admin/categories/[action]/{id?}")]
+
     public class CategorieController : Controller
     {
         private readonly PressingDbContext _context;
@@ -16,6 +18,7 @@ namespace GestionPressing.Controllers
             _context = context;
         }
 
+        [HttpGet("/admin/categories")]
         public IActionResult Index()
         {
             var categories = _context.Categories.ToList();

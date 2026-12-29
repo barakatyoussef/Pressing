@@ -100,14 +100,14 @@ else
             string strokeGradId = $"pnCardStroke_{article.Id}";
 
             <article class="pn-logo group bg-white/90 backdrop-blur-sm border border-purple-100 hover:border-purple-300 rounded-3xl overflow-hidden shadow-xs hover:shadow-xl hover:shadow-purple-900/5 transition-all duration-300 flex flex-col">
-                <!-- Zone Image réduite (h-36) avec Cintre PressingNet en fallback -->
-                <div class="relative h-36 w-full bg-gradient-to-br from-purple-100/80 via-fuchsia-50/60 to-violet-100/80 overflow-hidden flex items-center justify-center">
+                <!-- Zone Image (h-48) avec Cintre PressingNet en fallback -->
+                <div class="relative h-48 w-full bg-gradient-to-br from-purple-100/80 via-fuchsia-50/60 to-violet-100/80 overflow-hidden flex items-center justify-center">
                     @if (!string.IsNullOrWhiteSpace(article.ImageUrl))
                     {
                         <img src="@article.ImageUrl"
                              alt="@article.NomArticle"
-                             onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
-                             class="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                             onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden'); this.nextElementSibling.classList.add('flex');"
+                             class="h-full w-full object-cover object-[center_25%] group-hover:scale-105 transition-transform duration-500" />
                     }
 
                     <!-- Placeholder Cintre Logo PressingNet (visible si pas d'image ou erreur de chargement) -->

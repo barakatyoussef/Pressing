@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authorization;
 namespace GestionPressing.Controllers
 {
     [Authorize(Roles = "Admin")]
+    [Route("admin/articles/[action]/{id?}")]
     public class ArticleServiceController : Controller
     {
         private readonly PressingDbContext _context;
@@ -21,7 +22,7 @@ namespace GestionPressing.Controllers
             _context = context;
             _env = env;
         }
-
+        [HttpGet("/admin/articles")]
         public IActionResult Index()
         {
             var articles = _context.ArticleServices.Include(a => a.Categorie).ToList();

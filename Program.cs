@@ -41,6 +41,12 @@ builder.Services.AddSession(options =>
     options.Cookie.IsEssential = true;
 });
 
+// 5. URLs en minuscules (/admin/dashboard, /admin/categories, /admin/articles...)
+builder.Services.Configure<RouteOptions>(options =>
+{
+    options.LowercaseUrls = true;
+});
+
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
