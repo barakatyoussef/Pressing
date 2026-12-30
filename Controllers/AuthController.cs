@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using GestionPressing.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -95,6 +96,41 @@ namespace GestionPressing.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Register(RegisterViewModel model)
         {
+            if (string.IsNullOrWhiteSpace(model.NomComplet))
+            {
+                ModelState.AddModelError(nameof(model.NomComplet), "Le nom complet est obligatoire.");
+            }
+
+            // Validation stricte du téléphone si renseigné (10 chiffres commençant par 0, sans +212)
+            string? telephoneValide = null;
+            if (!string.IsNullOrEmpty(model.Telephone))
+            {
+                string telClean = model.Telephone.Trim();
+                if (!Regex.IsMatch(telClean, @"^0\d{9}$"))
+                {
+                    ModelState.AddModelError(nameof(model.Telephone), "Le numéro de téléphone doit contenir exactement 10 chiffres sans +212 (ex: 0657890076).");
+                }
+                else
+                {
+                    telephoneValide = telClean;
+                }
+            }
+
+            // Validation stricte de l'adresse si renseignée (interdire espaces seuls ou guillemets vides)
+            string? adresseValide = null;
+            if (!string.IsNullOrEmpty(model.Adresse))
+            {
+                string adrClean = model.Adresse.Trim().Trim('"', '\'');
+                if (adrClean.Count(char.IsLetterOrDigit) < 3)
+                {
+                    ModelState.AddModelError(nameof(model.Adresse), "Veuillez saisir une adresse valide (au moins 3 caractères alphanumériques) ou laissez le champ vide.");
+                }
+                else
+                {
+                    adresseValide = adrClean;
+                }
+            }
+
             if (!ModelState.IsValid)
             {
                 return View(model);
@@ -105,8 +141,8 @@ namespace GestionPressing.Controllers
                 UserName = model.Email.Trim(),
                 Email = model.Email.Trim(),
                 NomComplet = model.NomComplet.Trim(),
-                PhoneNumber = model.Telephone?.Trim(),
-                Adresse = model.Adresse?.Trim(),
+                PhoneNumber = telephoneValide,
+                Adresse = adresseValide,
                 DateInscription = DateTime.Now
             };
 

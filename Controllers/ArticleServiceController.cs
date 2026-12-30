@@ -125,6 +125,13 @@ namespace GestionPressing.Controllers
                 return RedirectToAction("Index");
             }
 
+            bool estUtilise = _context.Commandes.Any(c => c.LignesCommande.Any(l => l.ArticleServiceId == id));
+            if (estUtilise)
+            {
+                TempData["ErrorAlert"] = "Impossible de supprimer cet article car il est déjà utilisé dans une commande.";
+                return RedirectToAction("Index");
+            }
+
             try
             {
                 _context.ArticleServices.Remove(article);

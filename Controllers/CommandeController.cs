@@ -73,10 +73,18 @@ namespace GestionPressing.Controllers
                 {
                     ModelState.AddModelError(nameof(model.Nom), "Le nom est obligatoire.");
                 }
+                else
+                {
+                    model.Nom = model.Nom.Trim();
+                }
 
                 if (string.IsNullOrWhiteSpace(model.Prenom))
                 {
                     ModelState.AddModelError(nameof(model.Prenom), "Le prénom est obligatoire.");
+                }
+                else
+                {
+                    model.Prenom = model.Prenom.Trim();
                 }
             }
 
@@ -85,7 +93,7 @@ namespace GestionPressing.Controllers
             {
                 ModelState.AddModelError(nameof(model.Telephone), "Le numéro de téléphone est obligatoire.");
             }
-            
+
             string telNettoye = (model.Telephone ?? string.Empty).Trim();
             if (!System.Text.RegularExpressions.Regex.IsMatch(telNettoye, @"^0\d{9}$"))
             {
@@ -97,13 +105,25 @@ namespace GestionPressing.Controllers
                 ModelState.AddModelError(nameof(model.ModeRetrait), "Choisissez un mode de retrait valide.");
             }
 
-            // Adresse obligatoire si Livraison
-            if (model.ModeRetrait == "Livraison" &&
-                (string.IsNullOrWhiteSpace(model.Adresse) || model.Adresse.Trim() == "Non renseignée"))
+            // Adresse obligatoire et non vide (ni espaces) si Livraison
+            // Adresse obligatoire et valide (au moins 3 lettres/chiffres) si Livraison
+            if (string.Equals(model.ModeRetrait, "Livraison", StringComparison.OrdinalIgnoreCase))
             {
-                ModelState.AddModelError(nameof(model.Adresse), "L'adresse est obligatoire pour une livraison à domicile.");
+                string adrClean = (model.Adresse ?? string.Empty).Trim().Trim('"', '\'');
+                if (adrClean.Count(char.IsLetterOrDigit) < 3)
+                {
+                    ModelState.AddModelError(nameof(model.Adresse), "Veuillez saisir une adresse de livraison valide (au moins 3 caractères alphanumériques).");
+                }
+                else
+                {
+                    model.Adresse = adrClean;
+                }
             }
-
+            else
+            {
+                string adrClean = (model.Adresse ?? string.Empty).Trim().Trim('"', '\'');
+                model.Adresse = adrClean.Count(char.IsLetterOrDigit) < 3 ? null : adrClean;
+            }
             // Date de retrait >= Aujourd'hui
             if (!model.DateRetraitPrevue.HasValue)
             {
@@ -288,9 +308,12 @@ namespace GestionPressing.Controllers
                     : utilisateur.PhoneNumber.Trim();
             }
 
-            if (!conserverSaisieFormulaire || string.IsNullOrWhiteSpace(model.Adresse))
+            // Pré-remplir l'adresse uniquement au chargement (GET), sans écraser une saisie vide/espaces au POST
+            if (!conserverSaisieFormulaire)
             {
-                model.Adresse = utilisateur.Adresse;
+                model.Adresse = string.IsNullOrWhiteSpace(utilisateur.Adresse)
+                    ? null
+                    : utilisateur.Adresse.Trim();
             }
         }
 

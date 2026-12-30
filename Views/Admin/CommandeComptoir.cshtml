@@ -18,8 +18,13 @@
         <h2 class="text-base font-bold text-slate-900 border-b border-purple-50 pb-2">1. Client &amp; Retrait</h2>
 
         <div>
-            <label asp-for="Telephone" class="block text-xs font-bold text-slate-700 mb-1">Téléphone *</label>
-            <input asp-for="Telephone" placeholder="06 00 00 00 00" maxlength="10" minlength="10" pattern="0[0-9]{9}"
+            <div class="flex items-center justify-between mb-1">
+                <label asp-for="Telephone" class="block text-xs font-bold text-slate-700">Téléphone *</label>
+                <span id="clientAutoBadge" class="hidden text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                    ✓ Client existant chargé
+                </span>
+            </div>
+            <input asp-for="Telephone" placeholder="0600000000" maxlength="10" minlength="10" pattern="0[0-9]{9}"
                    inputmode="numeric" oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10);"
                    class="w-full bg-purple-50/30 border border-purple-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-300" />
             <span asp-validation-for="Telephone" class="text-rose-600 text-xs block mt-1"></span>
@@ -45,6 +50,7 @@
             <label asp-for="Adresse" class="block text-xs font-bold text-slate-700 mb-1">Adresse (si livraison)</label>
             <input asp-for="Adresse" placeholder="Quartier, rue..."
                    class="w-full bg-purple-50/30 border border-purple-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-300" />
+            <span asp-validation-for="Adresse" class="text-rose-600 text-xs block mt-1"></span>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
@@ -58,74 +64,110 @@
             </div>
 
             <div>
-                <label asp-for="DateRetraitPrevue" class="block text-xs font-bold text-slate-700 mb-1">Date retrait
-                    *</label>
-                    <input asp-for="DateRetraitPrevue" type="date" min="@DateTime.Today.ToString("yyyy-MM-dd")"
-                           class="w-full bg-purple-50/30 border border-purple-200 rounded-xl px-3 py-2 text-sm" />
-                </div>
+                <label asp-for="DateRetraitPrevue" class="block text-xs font-bold text-slate-700 mb-1">Date retrait *</label>
+                <input asp-for="DateRetraitPrevue" type="date" min="@DateTime.Today.ToString("yyyy-MM-dd")"
+                       class="w-full bg-purple-50/30 border border-purple-200 rounded-xl px-3 py-2 text-sm" />
+                <span asp-validation-for="DateRetraitPrevue" class="text-rose-600 text-xs block mt-1"></span>
             </div>
-
-            <label class="flex items-center space-x-2 pt-1 cursor-pointer">
-                <input asp-for="EstPaye" type="checkbox" class="w-4 h-4 rounded border-purple-300 text-purple-600" />
-                <span class="text-xs font-bold text-slate-700">Encaissé immédiatement au comptoir</span>
-            </label>
-
-            <!-- Résumé Total dynamique -->
-            <div class="pt-4 border-t border-purple-100 flex items-center justify-between">
-                <span class="text-xs font-bold uppercase text-slate-500">Total Ticket</span>
-                <span id="comptoirTotal" class="text-xl font-extrabold text-purple-900">0.00 DH</span>
-            </div>
-
-            <button type="submit"
-                    class="w-full bg-purple-300 hover:bg-purple-400 text-purple-950 font-bold text-sm py-3 rounded-xl shadow-sm transition">
-                Générer le ticket
-            </button>
         </div>
 
-        <!-- Colonne Droite : Sélection des Articles -->
-        <div class="lg:col-span-2 bg-white/95 border border-purple-100 rounded-3xl overflow-hidden shadow-xs">
-            <div class="px-6 py-4 border-b border-purple-50">
-                <h2 class="text-base font-bold text-slate-900">2. Sélection des articles</h2>
-            </div>
+        <label class="flex items-center space-x-2 pt-1 cursor-pointer">
+            <input asp-for="EstPaye" type="checkbox" class="w-4 h-4 rounded border-purple-300 text-purple-600" />
+            <span class="text-xs font-bold text-slate-700">Encaissé immédiatement au comptoir</span>
+        </label>
 
-            <div class="divide-y divide-purple-50">
-                @for (int i = 0; i < Model.Lignes.Count; i++)
-                {
-                    <div class="px-6 py-3.5 flex items-center justify-between gap-4 hover:bg-purple-50/30">
-                        <input type="hidden" asp-for="Lignes[i].ArticleServiceId" />
-                        <input type="hidden" asp-for="Lignes[i].PrixUnitaire" />
+        <!-- Résumé Total dynamique -->
+        <div class="pt-4 border-t border-purple-100 flex items-center justify-between">
+            <span class="text-xs font-bold uppercase text-slate-500">Total Ticket</span>
+            <span id="comptoirTotal" class="text-xl font-extrabold text-purple-900">0.00 DH</span>
+        </div>
 
-                        <div>
-                            <span class="text-[11px] font-bold text-purple-600 uppercase">@Model.Lignes[i].CategorieNom</span>
-                            <p class="text-sm font-bold text-slate-900">@Model.Lignes[i].NomArticle</p>
-                            <p class="text-xs text-slate-500">@Model.Lignes[i].TypePrestation &bull;
-                                <strong>@Model.Lignes[i].PrixUnitaire.ToString("0.00") DH</strong></p>
-                            </div>
+        <button type="submit"
+                class="w-full bg-purple-300 hover:bg-purple-400 text-purple-950 font-bold text-sm py-3 rounded-xl shadow-sm transition">
+            Générer le ticket
+        </button>
+    </div>
 
-                            <div class="flex items-center space-x-2">
-                                <label class="text-xs font-semibold text-slate-500">Qté :</label>
-                                <input asp-for="Lignes[i].Quantite" type="number" min="0" max="50"
-                                       data-price="@Model.Lignes[i].PrixUnitaire.ToString(System.Globalization.CultureInfo.InvariantCulture)"
-                                       oninput="recalculerTotalComptoir()"
-                                       class="comptoir-qty w-20 bg-purple-50/50 border border-purple-200 rounded-xl px-3 py-1.5 text-center text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-300" />
-                            </div>
-                        </div>
-                    }
+    <!-- Colonne Droite : Sélection des Articles -->
+    <div class="lg:col-span-2 bg-white/95 border border-purple-100 rounded-3xl overflow-hidden shadow-xs">
+        <div class="px-6 py-4 border-b border-purple-50">
+            <h2 class="text-base font-bold text-slate-900">2. Sélection des articles</h2>
+        </div>
+
+        <div class="divide-y divide-purple-50">
+            @for (int i = 0; i < Model.Lignes.Count; i++)
+            {
+                <div class="px-6 py-3.5 flex items-center justify-between gap-4 hover:bg-purple-50/30">
+                    <input type="hidden" asp-for="Lignes[i].ArticleServiceId" />
+                    <input type="hidden" asp-for="Lignes[i].PrixUnitaire" />
+
+                    <div>
+                        <span class="text-[11px] font-bold text-purple-600 uppercase">@Model.Lignes[i].CategorieNom</span>
+                        <p class="text-sm font-bold text-slate-900">@Model.Lignes[i].NomArticle</p>
+                        <p class="text-xs text-slate-500">@Model.Lignes[i].TypePrestation &bull;
+                            <strong>@Model.Lignes[i].PrixUnitaire.ToString("0.00") DH</strong></p>
+                    </div>
+
+                    <div class="flex items-center space-x-2">
+                        <label class="text-xs font-semibold text-slate-500">Qté :</label>
+                        <input asp-for="Lignes[i].Quantite" type="number" min="0" max="50"
+                               data-price="@Model.Lignes[i].PrixUnitaire.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                               oninput="recalculerTotalComptoir()"
+                               class="comptoir-qty w-20 bg-purple-50/50 border border-purple-200 rounded-xl px-3 py-1.5 text-center text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-300" />
+                    </div>
                 </div>
-            </div>
-        </form>
+            }
+        </div>
+    </div>
+</form>
 
-        @section Scripts {
-            <script>
-                function recalculerTotalComptoir() {
-                    let total = 0;
-                    document.querySelectorAll('.comptoir-qty').forEach(input => {
-                        const qty = parseInt(input.value) || 0;
-                        const price = parseFloat(input.dataset.price) || 0;
-                        if (qty > 0) total += qty * price;
-                    });
-                    document.getElementById('comptoirTotal').textContent = total.toFixed(2) + ' DH';
-                }
-                recalculerTotalComptoir();
-            </script>
+@section Scripts {
+    <script>
+        function recalculerTotalComptoir() {
+            let total = 0;
+            document.querySelectorAll('.comptoir-qty').forEach(input => {
+                const qty = parseInt(input.value) || 0;
+                const price = parseFloat(input.dataset.price) || 0;
+                if (qty > 0) total += qty * price;
+            });
+            document.getElementById('comptoirTotal').textContent = total.toFixed(2) + ' DH';
         }
+        recalculerTotalComptoir();
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const telInput = document.querySelector('input[name="Telephone"]');
+            const prenomInput = document.querySelector('input[name="Prenom"]');
+            const nomInput = document.querySelector('input[name="Nom"]');
+            const adresseInput = document.querySelector('input[name="Adresse"]');
+            const badge = document.getElementById('clientAutoBadge');
+
+            if (!telInput) return;
+
+            async function verifierClientExistant() {
+                const tel = telInput.value.trim();
+                if (!/^0\d{9}$/.test(tel)) {
+                    if (badge) badge.classList.add('hidden');
+                    return;
+                }
+
+                try {
+                    const res = await fetch(`/admin/RechercherClient?telephone=${encodeURIComponent(tel)}`);
+                    const data = await res.json();
+                    if (data.found) {
+                        if (prenomInput) prenomInput.value = data.prenom || '';
+                        if (nomInput) nomInput.value = data.nom || '';
+                        if (adresseInput && data.adresse) adresseInput.value = data.adresse;
+                        if (badge) badge.classList.remove('hidden');
+                    } else if (badge) {
+                        badge.classList.add('hidden');
+                    }
+                } catch (e) { }
+            }
+
+            telInput.addEventListener('input', verifierClientExistant);
+            if (telInput.value.trim().length === 10) {
+                verifierClientExistant();
+            }
+        });
+    </script>
+}

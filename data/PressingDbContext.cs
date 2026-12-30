@@ -28,6 +28,15 @@ namespace GestionPressing.Data
                 else if (prop.ClrType == typeof(string) && prop.IsIndex())
                     prop.SetMaxLength(191);
             }
+
+            // Empêcher la suppression en cascade d'un article ou d'une catégorie utilisés
+            foreach (var fk in builder.Model.GetEntityTypes()
+                .SelectMany(e => e.GetForeignKeys())
+                .Where(fk => fk.PrincipalEntityType.ClrType == typeof(ArticleService)
+                          || fk.PrincipalEntityType.ClrType == typeof(Categorie)))
+            {
+                fk.DeleteBehavior = DeleteBehavior.Restrict;
+            }
         }
     }
 }

@@ -4,6 +4,12 @@
     ViewData["Title"] = "Articles";
     var totalArticles = Model?.Count() ?? 0;
 }
+@if (TempData["Error"] != null)
+{
+    <div class="mb-4 rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs sm:text-sm font-semibold text-rose-700">
+        @TempData["Error"]
+    </div>
+}
 
 <!-- En-tête modéré sur une seule ligne -->
 <div class="flex items-center justify-between gap-4 mb-6">

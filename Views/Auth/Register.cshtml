@@ -122,7 +122,8 @@
 
                     <div>
                         <label asp-for="Telephone" class="block text-sm font-semibold text-slate-700 mb-1.5">Téléphone (optionnel)</label>
-                        <input asp-for="Telephone" placeholder="06 00 00 00 00"
+                        <input asp-for="Telephone" placeholder="0600000000" maxlength="10" inputmode="numeric"
+                               oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10);"
                                class="w-full bg-purple-50/30 border border-purple-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-300 focus:border-purple-400" />
                         <span asp-validation-for="Telephone" class="text-rose-600 text-xs font-medium mt-1 block"></span>
                     </div>

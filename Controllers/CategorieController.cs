@@ -107,6 +107,13 @@ namespace GestionPressing.Controllers
                 return RedirectToAction("Index");
             }
 
+            bool contientArticles = _context.ArticleServices.Any(a => a.CategorieId == id);
+            if (contientArticles)
+            {
+                TempData["ErrorAlert"] = "Impossible de supprimer cette catégorie car elle contient encore des articles.";
+                return RedirectToAction("Index");
+            }
+
             try
             {
                 _context.Categories.Remove(categorie);

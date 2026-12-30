@@ -22,6 +22,16 @@ namespace GestionPressing.Controllers
             "Livré"
         };
 
+        public static readonly string[] StatutsAutorises =
+        {
+            "En attente",
+            "En lavage",
+            "Repassage",
+            "Prêt",
+            "Livré",
+            "Annulée"
+        };
+
         public AdminController(PressingDbContext context)
         {
             _context = context;
@@ -46,7 +56,7 @@ namespace GestionPressing.Controllers
 
             var topArticles = _context.LignesCommande
                 .Include(l => l.ArticleService)
-                .Where(l => l.ArticleService != null)
+                .Where(l => l.ArticleService != null && l.Commande != null && l.Commande.Statut != "Annulée")
                 .GroupBy(l => new
                 {
                     l.ArticleServiceId,
@@ -67,14 +77,14 @@ namespace GestionPressing.Controllers
             var vm = new AdminDashboardViewModel
             {
                 ChiffreAffairesEncaisse = commandesQuery
-                    .Where(c => c.EstPaye)
+                    .Where(c => c.EstPaye && c.Statut != "Annulée")
                     .Sum(c => (decimal?)c.Total) ?? 0m,
 
                 MontantEnAttentePaiement = commandesQuery
-                    .Where(c => !c.EstPaye)
+                    .Where(c => !c.EstPaye && c.Statut != "Annulée")
                     .Sum(c => (decimal?)c.Total) ?? 0m,
 
-                TotalCommandes = commandesQuery.Count(),
+                TotalCommandes = commandesQuery.Count(c => c.Statut != "Annulée"),
 
                 CommandesEnCoursAtelier = commandesQuery
                     .Count(c => c.Statut == "En attente" || c.Statut == "En lavage" || c.Statut == "Repassage"),
@@ -150,7 +160,7 @@ namespace GestionPressing.Controllers
         [ValidateAntiForgeryToken]
         public IActionResult ChangerStatut(int id, string nouveauStatut, string? returnTo = "Commandes")
         {
-            if (!EtapesWorkflow.Contains(nouveauStatut))
+            if (!StatutsAutorises.Contains(nouveauStatut))
             {
                 TempData["ErrorAlert"] = "Statut de workflow invalide.";
                 return RedirectToAction("Commandes");
@@ -166,7 +176,9 @@ namespace GestionPressing.Controllers
             commande.Statut = nouveauStatut;
             _context.SaveChanges();
 
-            TempData["SuccessAlert"] = $"Ticket {commande.CodeTicket} passé à l'étape « {nouveauStatut} ».";
+            TempData["SuccessAlert"] = nouveauStatut == "Annulée"
+                ? $"Ticket {commande.CodeTicket} annulé."
+                : $"Ticket {commande.CodeTicket} passé à l'étape « {nouveauStatut} ».";
 
             if (returnTo == "Details")
                 return RedirectToAction("Details", new { id });
@@ -196,6 +208,38 @@ namespace GestionPressing.Controllers
                 return RedirectToAction("Details", new { id });
 
             return RedirectToAction("Commandes");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SupprimerCommande(int id)
+        {
+            var commande = await _context.Commandes
+                .Include(c => c.LignesCommande)
+                .FirstOrDefaultAsync(c => c.Id == id);
+
+            if (commande == null)
+            {
+                TempData["ErrorAlert"] = $"La commande #{id} est introuvable.";
+                return RedirectToAction(nameof(Commandes));
+            }
+
+            if (commande.Statut != "En attente" && commande.Statut != "Annulée")
+            {
+                TempData["ErrorAlert"] = "Seules les commandes en attente ou annulées peuvent être supprimées.";
+                return RedirectToAction(nameof(Commandes));
+            }
+
+            if (commande.LignesCommande != null && commande.LignesCommande.Any())
+            {
+                _context.LignesCommande.RemoveRange(commande.LignesCommande);
+            }
+
+            _context.Commandes.Remove(commande);
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessAlert"] = $"La commande {commande.CodeTicket} a été supprimée.";
+            return RedirectToAction(nameof(Commandes));
         }
 
         [HttpGet]
@@ -243,11 +287,69 @@ namespace GestionPressing.Controllers
                 ModelState.AddModelError("", "Veuillez sélectionner au moins un article avec une quantité supérieure à 0.");
             }
 
-            // Validation stricte du numéro (10 chiffres exactement, sans +212)
+            // Validation stricte du numéro (10 chiffres exactement, sans +212) + auto-complétion si client existant
             string telClean = (model.Telephone ?? string.Empty).Trim();
+            Client? clientExistant = null;
+
             if (!Regex.IsMatch(telClean, @"^0\d{9}$"))
             {
                 ModelState.AddModelError(nameof(model.Telephone), "Le numéro de téléphone doit contenir exactement 10 chiffres sans +212 (ex: 0657890076).");
+            }
+            else
+            {
+                clientExistant = await _context.Clients.FirstOrDefaultAsync(c => c.Telephone == telClean);
+                if (clientExistant != null)
+                {
+                    if (string.IsNullOrWhiteSpace(model.Nom))
+                    {
+                        model.Nom = clientExistant.Nom;
+                        ModelState.Remove(nameof(model.Nom));
+                    }
+                    if (string.IsNullOrWhiteSpace(model.Prenom))
+                    {
+                        model.Prenom = clientExistant.Prenom;
+                        ModelState.Remove(nameof(model.Prenom));
+                    }
+                    if (string.IsNullOrWhiteSpace(model.Adresse) && !string.IsNullOrWhiteSpace(clientExistant.Adresse))
+                    {
+                        model.Adresse = clientExistant.Adresse;
+                        ModelState.Remove(nameof(model.Adresse));
+                    }
+                }
+            }
+
+            if (string.IsNullOrWhiteSpace(model.Nom))
+            {
+                ModelState.AddModelError(nameof(model.Nom), "Le nom est obligatoire.");
+            }
+
+            if (string.IsNullOrWhiteSpace(model.Prenom))
+            {
+                ModelState.AddModelError(nameof(model.Prenom), "Le prénom est obligatoire.");
+            }
+
+            if (model.ModeRetrait is not ("Magasin" or "Livraison"))
+            {
+                ModelState.AddModelError(nameof(model.ModeRetrait), "Choisissez un mode de retrait valide.");
+            }
+
+            // Adresse obligatoire et valide (au moins 3 lettres/chiffres) si Livraison
+            if (string.Equals(model.ModeRetrait, "Livraison", StringComparison.OrdinalIgnoreCase))
+            {
+                string adrClean = (model.Adresse ?? string.Empty).Trim().Trim('"', '\'');
+                if (adrClean.Count(char.IsLetterOrDigit) < 3)
+                {
+                    ModelState.AddModelError(nameof(model.Adresse), "Veuillez saisir une adresse de livraison valide (au moins 3 caractères alphanumériques).");
+                }
+                else
+                {
+                    model.Adresse = adrClean;
+                }
+            }
+            else
+            {
+                string adrClean = (model.Adresse ?? string.Empty).Trim().Trim('"', '\'');
+                model.Adresse = adrClean.Count(char.IsLetterOrDigit) < 3 ? null : adrClean;
             }
 
             // Validation de la date de retrait (>= aujourd'hui)
@@ -260,7 +362,7 @@ namespace GestionPressing.Controllers
             {
                 try
                 {
-                    var client = await _context.Clients.FirstOrDefaultAsync(c => c.Telephone == telClean);
+                    var client = clientExistant ?? await _context.Clients.FirstOrDefaultAsync(c => c.Telephone == telClean);
                     if (client == null)
                     {
                         client = new Client
@@ -268,14 +370,14 @@ namespace GestionPressing.Controllers
                             Nom = model.Nom.Trim(),
                             Prenom = model.Prenom.Trim(),
                             Telephone = telClean,
-                            Adresse = model.Adresse?.Trim()
+                            Adresse = model.Adresse
                         };
                         _context.Clients.Add(client);
                         await _context.SaveChangesAsync();
                     }
                     else if (!string.IsNullOrWhiteSpace(model.Adresse))
                     {
-                        client.Adresse = model.Adresse.Trim();
+                        client.Adresse = model.Adresse;
                     }
 
                     string codeTicket = await GenererCodeTicketAsync();
@@ -369,6 +471,29 @@ namespace GestionPressing.Controllers
             while (await _context.Commandes.AnyAsync(c => c.CodeTicket == codeTicket));
 
             return codeTicket;
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> RechercherClient(string? telephone)
+        {
+            string telClean = (telephone ?? string.Empty).Trim();
+            if (!Regex.IsMatch(telClean, @"^0\d{9}$"))
+                return Json(new { found = false });
+
+            var client = await _context.Clients
+                .AsNoTracking()
+                .FirstOrDefaultAsync(c => c.Telephone == telClean);
+
+            if (client == null)
+                return Json(new { found = false });
+
+            return Json(new
+            {
+                found = true,
+                nom = client.Nom,
+                prenom = client.Prenom,
+                adresse = client.Adresse ?? string.Empty
+            });
         }
     }
 }
