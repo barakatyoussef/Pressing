@@ -173,6 +173,14 @@ namespace GestionPressing.Controllers
                 return RedirectToAction("Commandes");
             }
 
+            if (commande.Statut == "Livré" && nouveauStatut == "Annulée")
+            {
+                TempData["ErrorAlert"] = "Une commande déjà livrée ne peut pas être annulée.";
+                return returnTo == "Details"
+                    ? RedirectToAction("Details", new { id })
+                    : RedirectToAction("Commandes");
+            }
+
             commande.Statut = nouveauStatut;
             _context.SaveChanges();
 
@@ -224,9 +232,15 @@ namespace GestionPressing.Controllers
                 return RedirectToAction(nameof(Commandes));
             }
 
-            if (commande.Statut != "En attente" && commande.Statut != "Annulée")
+            if (commande.Statut != "Annulée")
             {
-                TempData["ErrorAlert"] = "Seules les commandes en attente ou annulées peuvent être supprimées.";
+                TempData["ErrorAlert"] = "Annulez d'abord la commande avant de pouvoir la supprimer.";
+                return RedirectToAction(nameof(Commandes));
+            }
+
+            if (commande.EstPaye)
+            {
+                TempData["ErrorAlert"] = "Impossible de supprimer une commande déjà payée.";
                 return RedirectToAction(nameof(Commandes));
             }
 
@@ -238,7 +252,7 @@ namespace GestionPressing.Controllers
             _context.Commandes.Remove(commande);
             await _context.SaveChangesAsync();
 
-            TempData["SuccessAlert"] = $"La commande {commande.CodeTicket} a été supprimée.";
+            TempData["SuccessAlert"] = $"La commande annulée {commande.CodeTicket} a été supprimée.";
             return RedirectToAction(nameof(Commandes));
         }
 

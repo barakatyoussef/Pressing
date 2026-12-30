@@ -88,6 +88,7 @@
                     {
                         int currentIdx = Array.IndexOf(etapesProgression, cmd.Statut);
                         string? nextEtape = (currentIdx >= 0 && currentIdx < etapesProgression.Length - 1) ? etapesProgression[currentIdx + 1] : null;
+                        var statutsLigne = cmd.Statut == "Livré" ? etapesProgression : tousStatuts;
 
                         string badgeClass = cmd.Statut switch
                         {
@@ -138,7 +139,7 @@
                                     <input type="hidden" name="id" value="@cmd.Id" />
                                     <select name="nouveauStatut" onchange="this.form.submit()"
                                             class="text-xs font-bold rounded-full px-3 py-1 border cursor-pointer focus:outline-none @badgeClass">
-                                        @foreach (var st in tousStatuts)
+                                        @foreach (var st in statutsLigne)
                                         {
                                             <option value="@st" selected="@(cmd.Statut == st)">@st</option>
                                         }
@@ -146,7 +147,7 @@
                                 </form>
                             </td>
 
-                            <!-- Boutons Actions Rapides -->
+                            <!-- Actions rapides cohérentes selon l'état -->
                             <td class="py-3.5 px-5 text-right space-x-1 whitespace-nowrap">
                                 @if (nextEtape != null)
                                 {
@@ -177,11 +178,10 @@
                                         </button>
                                     </form>
                                 }
-
-                                @if (cmd.Statut == "En attente" || cmd.Statut == "Annulée")
+                                else if (cmd.Statut == "Annulée" && !cmd.EstPaye)
                                 {
                                     <form asp-action="SupprimerCommande" asp-route-id="@cmd.Id" method="post" class="inline"
-                                          onsubmit="return confirm('Supprimer définitivement cette commande ?');">
+                                          onsubmit="return confirm('Supprimer définitivement cette commande annulée ?');">
                                         <button type="submit"
                                                 class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition">
                                             Supprimer

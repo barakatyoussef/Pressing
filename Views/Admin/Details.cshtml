@@ -135,7 +135,7 @@
                 <h1 class="text-2xl font-extrabold text-slate-900">@Model.CodeTicket</h1>
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <form asp-action="TogglePaiement" method="post">
                     <input type="hidden" name="id" value="@Model.Id" />
                     <input type="hidden" name="returnTo" value="Details" />
@@ -144,27 +144,63 @@
                         @(Model.EstPaye ? "✓ Commande Payée" : "Marquer comme Payée")
                     </button>
                 </form>
+
+                @if (Model.Statut != "Livré" && Model.Statut != "Annulée")
+                {
+                    <form asp-action="ChangerStatut" method="post"
+                          onsubmit="return confirm('Annuler cette commande ?');">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input type="hidden" name="nouveauStatut" value="Annulée" />
+                        <input type="hidden" name="returnTo" value="Details" />
+                        <button type="submit"
+                                class="px-4 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">
+                            Annuler la commande
+                        </button>
+                    </form>
+                }
             </div>
         </div>
 
-        <!-- Étapes cliquables -->
-        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
-            @for (int i = 0; i < etapes.Length; i++)
-            {
-                bool isDone = i <= currentIdx;
-                bool isCurrent = i == currentIdx;
+        @if (Model.Statut == "Annulée")
+        {
+            <div class="rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <span class="text-xs sm:text-sm font-extrabold text-rose-700">
+                    ✕ Cette commande a été annulée
+                </span>
 
-                <form asp-action="ChangerStatut" method="post">
-                    <input type="hidden" name="id" value="@Model.Id" />
-                    <input type="hidden" name="nouveauStatut" value="@etapes[i]" />
-                    <input type="hidden" name="returnTo" value="Details" />
-                    <button type="submit"
-                            class="w-full py-2.5 px-3 rounded-xl text-xs font-bold border text-center transition @(isCurrent ? "bg-purple-300 text-purple-950 border-purple-400 shadow-xs" : isDone ? "bg-purple-50 text-purple-800 border-purple-200" : "bg-slate-50 text-slate-400 border-slate-200 hover:bg-purple-50/50")">
-                        @(i + 1). @etapes[i]
-                    </button>
-                </form>
-            }
-        </div>
+                @if (!Model.EstPaye)
+                {
+                    <form asp-action="SupprimerCommande" asp-route-id="@Model.Id" method="post"
+                          onsubmit="return confirm('Supprimer définitivement cette commande annulée ?');">
+                        <button type="submit"
+                                class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">
+                            Supprimer définitivement
+                        </button>
+                    </form>
+                }
+            </div>
+        }
+        else
+        {
+            <!-- Étapes cliquables -->
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                @for (int i = 0; i < etapes.Length; i++)
+                {
+                    bool isDone = i <= currentIdx;
+                    bool isCurrent = i == currentIdx;
+
+                    <form asp-action="ChangerStatut" method="post">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input type="hidden" name="nouveauStatut" value="@etapes[i]" />
+                        <input type="hidden" name="returnTo" value="Details" />
+                        <button type="submit"
+                                class="w-full py-2.5 px-3 rounded-xl text-xs font-bold border text-center transition @(isCurrent ? "bg-purple-300 text-purple-950 border-purple-400 shadow-xs" : isDone ? "bg-purple-50 text-purple-800 border-purple-200" : "bg-slate-50 text-slate-400 border-slate-200 hover:bg-purple-50/50")">
+                            @(i + 1). @etapes[i]
+                        </button>
+                    </form>
+                }
+            </div>
+        }
     </div>
 
     <!-- Infos Client + Lignes de commande -->
@@ -180,7 +216,7 @@
             <p><span class="text-slate-400">Mode retrait :</span> <strong class="text-purple-800">@Model.ModeRetrait</strong></p>
             <p><span class="text-slate-400">Dépôt :</span> @Model.DateCommande.ToString("dd/MM/yyyy HH:mm")</p>
             <p><span class="text-slate-400">Retrait prévu :</span> <strong>@Model.DateRetraitPrevue.ToString("dd/MM/yyyy")</strong></p>
-            <p><span class="text-slate-400">Statut :</span> <strong class="text-purple-900">@Model.Statut</strong></p>
+            <p><span class="text-slate-400">Statut :</span> <strong class="@(Model.Statut == "Annulée" ? "text-rose-700" : "text-purple-900")">@Model.Statut</strong></p>
             <p>
                 <span class="text-slate-400">Règlement :</span>
                 <strong class="@(Model.EstPaye ? "text-emerald-700" : "text-amber-700")">
