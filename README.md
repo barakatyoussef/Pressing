@@ -125,6 +125,6 @@ GestionPressing/
 ## 👨‍💻 Réalisé par
 
 * **Youssef Barakat** — [@barakatyoussef](https://github.com/barakatyoussef)
-* **Houssam Bahmou**
+* **Houssam Bahmou** [@bahmouhoussam](https://github.com/Houssame00)
 
 *Projet académique — 4ème année Ingénierie Informatique et Réseaux (4IIR), École Marocaine des Sciences de l'Ingénieur (EMSI) Casablanca.*
